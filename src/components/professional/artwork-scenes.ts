@@ -12,6 +12,14 @@ type Scene = {
   additionalCredits?: { creator: string; source: string }[];
 };
 
+export const openingScene: Scene = {
+  title: "Cosmic Cliffs",
+  description: "Infrared stars rise above the copper-colored dust ridges of the Carina Nebula in a James Webb Space Telescope image.",
+  image: "/artwork/cosmic-cliffs.webp",
+  creator: "NASA, ESA, CSA, and STScI",
+  source: "https://esawebb.org/images/weic2205a/",
+};
+
 export const scenicArtworks: Record<ScenicId, Scene> = {
   pond: {
     title: "Koi Pond",

@@ -258,16 +258,50 @@ html:has(.professional-shell) { scroll-behavior: smooth; }
 html[data-professional-theme="dark"] .folio-sun { display: block; }
 html[data-professional-theme="dark"] .folio-moon { display: none; }
 .artwork-frame { position: relative; width: 100%; max-width: 700px; margin: 0 auto; }
-.ascii-desk-layer { position: absolute; inset: 0; }
 .ascii-stage { position: relative; aspect-ratio: 16 / 9; width: 100%; margin-inline: auto; overflow: hidden; }
 .ascii-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.ascii-fallback { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: clamp(6px, 1vw, 12px)/1.3 var(--font-geist-mono), monospace; color: var(--folio-muted); }
-.ascii-desk-layer[data-ready="true"] .ascii-fallback { display: none; }
 .artwork-layer { position: absolute; inset: 0; }
-.artwork-desk { background: var(--folio-background); }
 .artwork-layer[data-artwork-layer="entering"] { z-index: 1; }
 .artwork-scenic { position: absolute; inset: 0; background: #15201c; }
 .artwork-scenic img { object-fit: cover; }
+.artwork-nebula { overflow: hidden; container-type: inline-size; background: #10172c; }
+.artwork-nebula img { transform: scale(1.095); }
+.nebula-plates { position: absolute; inset: 0; visibility: hidden; }
+.artwork-nebula::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(ellipse at 12% 13%, #080d1ba6, transparent 56%);
+}
+.nebula-name {
+  position: absolute;
+  z-index: 1;
+  left: 7%;
+  top: 13%;
+  margin: 0;
+  color: #fff8f0;
+  font-size: clamp(20px, 7.4cqw, 53px);
+  font-weight: 500;
+  line-height: .96;
+  letter-spacing: -.065em;
+  text-shadow: 0 2px 20px #070c1cba;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .artwork-nebula[data-plates-ready="true"] .nebula-plates { visibility: visible; }
+  .nebula-sky { animation: nebula-sky-drift 14s ease-in-out infinite alternate; }
+  .nebula-ridge { animation: nebula-ridge-drift 14s ease-in-out infinite alternate; }
+  .artwork-nebula[data-moving="false"] .nebula-plates img,
+  html[data-folio-intro="pending"] .nebula-plates img { animation-play-state: paused; }
+}
+@keyframes nebula-sky-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1.095); }
+  100% { transform: translate3d(1.6%, -1.2%, 0) scale(1.13); }
+}
+@keyframes nebula-ridge-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1.095); }
+  100% { transform: translate3d(-3.8%, 1.4%, 0) scale(1.17); }
+}
 .artwork-scenic .artwork-water { visibility: hidden; }
 .artwork-scenic .artwork-water[data-ready="true"] { visibility: visible; }
 .artwork-interact {
