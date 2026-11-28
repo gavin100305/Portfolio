@@ -8,6 +8,15 @@ const heads = [
   [[210, 65, 56, 52], [132, 86, 26, 21], [202, 149, 25, 23]],
 ];
 
+// Smaller heads sit on existing branches in each bouquet. Reuse the original
+// petal frames so they open and respond to the pointer with the same motion.
+const smallHeads = [
+  [[0, 108, 125, .55, .7], [1, 228, 147, .43, -.8]],
+  [[0, 174, 59, .54, .9], [1, 68, 158, .53, -.6]],
+  [[1, 151, 52, .59, .8], [0, 181, 143, .43, -.6]],
+  [[2, 83, 93, .66, .9], [1, 253, 117, .69, -.7]],
+];
+
 const stages = 32;
 const prepared = new WeakMap<HTMLImageElement, ReturnType<typeof prepareBouquet>>();
 function prepareBouquet(photo: HTMLImageElement, variety: number) {
@@ -70,9 +79,13 @@ function prepareBouquet(photo: HTMLImageElement, variety: number) {
       }
       brush.putImageData(frame, stage * width, 0);
     }
-    return { x, y, rx, ry, frames, width, height };
+    return { x, y, rx, ry, frames, width, height, rotation: 0 };
   });
-  return { foliage, blooms };
+  const additions = smallHeads[variety].map(([source, x, y, scale, rotation]) => {
+    const bloom = blooms[source];
+    return { ...bloom, x, y, rx: bloom.rx * scale, ry: bloom.ry * scale, rotation };
+  });
+  return { foliage, blooms: [...blooms, ...additions] };
 }
 
 const petals = ["#f1e6c7", "#fff5dc", "#b6b9d2", "#f6da8b"];
@@ -190,9 +203,9 @@ export function makePageFlowers(
           const sway = spring * (4 + .19 * bloom.rx);
           ctx.save();
           ctx.translate(bloom.x + sway * flower.pushX, bloom.y + sway * flower.pushY);
-          ctx.rotate(spring * flower.pushX * .1);
+          ctx.rotate(bloom.rotation + spring * flower.pushX * .1);
           ctx.drawImage(bloom.frames, stage * bloom.width, 0, bloom.width, bloom.height,
-            -bloom.rx, -bloom.ry, bloom.width, bloom.height);
+            -bloom.rx, -bloom.ry, bloom.rx * 2, bloom.ry * 2);
           ctx.restore();
         }
         ctx.restore();

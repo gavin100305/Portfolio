@@ -224,7 +224,7 @@ export function PageArtwork({ children }: { children: ReactNode }) {
   }, []);
 
   return <PageArtworkSelection.Provider value={selectArtwork}>
-    <canvas className="folio-page-artwork" ref={canvasRef} aria-hidden="true" />
+    <canvas className="folio-page-artwork" data-artwork={artwork} ref={canvasRef} aria-hidden="true" />
     <div className="folio-page-flowers" ref={flowerLayer} aria-hidden="true" />
     {children}
   </PageArtworkSelection.Provider>;
