@@ -41,7 +41,7 @@ export default function Home() {
           <h1 className="sr-only">Gavin Soares | Full-Stack Developer & Software Engineer Portfolio</h1>
           <ArtworkFrame />
           <section aria-label="Introduction" className="folio-introduction mx-auto mt-7 w-full max-w-[760px] text-center sm:mt-9">
-            <p className="mx-auto max-w-[700px] text-base leading-[1.85] text-folio-muted sm:text-[17px]">Hey, I’m Gavin! I study computer engineering in Mumbai, build full-stack apps, and experiment with AI. I like figuring out how to make things work well and feel good to use.</p>
+            <p className="mx-auto max-w-[700px] text-base leading-[1.85] text-folio-muted sm:text-[17px]">Hey, I’m Gavin. I study computer engineering in Mumbai, build full-stack apps, and experiment with AI. I like figuring out how to make things work well and feel good to use.</p>
           </section>
           <TechStack />
           <ProjectGallery />
