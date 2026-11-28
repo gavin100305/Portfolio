@@ -3,8 +3,8 @@
 import { playDialTick, unlockDialSound } from "@/lib/button-sound";
 import gsap from "gsap";
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { artworkOrder, openingArtwork, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
-import { PageArtworkSelection } from "./page-artwork";
+import { artworkOrder, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
+import { PageArtworkSelection } from "./page-artwork-palette";
 import { NebulaArtwork } from "./nebula-artwork";
 import { ScenicArtwork } from "./scenic-artwork";
 
@@ -15,11 +15,11 @@ type Display = {
 };
 
 export function ArtworkFrame() {
+  const { artwork, selectArtwork: selectPageArtwork } = useContext(PageArtworkSelection);
   const [display, setDisplay] = useState<Display>({
-    active: openingArtwork, outgoing: null, reveal: { sequence: 0, direction: 1 },
+    active: artwork, outgoing: null, reveal: { sequence: 0, direction: 1 },
   });
-  const navigation = useRef<{ sequence: number; active: ArtworkId }>({ sequence: 0, active: openingArtwork });
-  const selectPageArtwork = useContext(PageArtworkSelection);
+  const navigation = useRef({ sequence: 0, active: artwork });
   const stageRef = useRef<HTMLDivElement>(null);
 
   function selectArtwork(id: ArtworkId) {

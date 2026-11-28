@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DotMonogram } from "@/components/professional/brand";
 import { OpeningIntro } from "@/components/professional/opening-intro";
 import { PageArtwork } from "@/components/professional/page-artwork";
+import { PageArtworkPalette } from "@/components/professional/page-artwork-palette";
 import { ArtworkFrame } from "@/components/professional/artwork-frame";
 import { PageContours } from "@/components/professional/page-contours";
 import { ThemeToggle } from "@/components/professional/theme-toggle";
@@ -22,7 +23,8 @@ import "./professional.css";
 export default function Home() {
   return <div className="professional-shell min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
     <PageContours />
-    <PageArtwork>
+    <PageArtworkPalette>
+      <PageArtwork />
       <ButtonSoundEffects />
       <ScrollReveals />
       <OpeningIntro />
@@ -53,6 +55,6 @@ export default function Home() {
         </main>
         <PortfolioFooter />
       </div>
-    </PageArtwork>
+    </PageArtworkPalette>
   </div>;
 }

@@ -1,4 +1,5 @@
 import { ReturnJourneyProvider } from "@/components/return-journey";
+import { ArtworkSelectionProvider } from "@/components/professional/page-artwork-palette";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -138,7 +139,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personStructuredData) }}
         />
       </head>
-      <body><Script id="professional-theme-setup" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeScript }} /><ReturnJourneyProvider>{children}</ReturnJourneyProvider></body>
+      <body>
+        <Script id="professional-theme-setup" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ReturnJourneyProvider>
+          <ArtworkSelectionProvider>{children}</ArtworkSelectionProvider>
+        </ReturnJourneyProvider>
+      </body>
     </html>
   );
 }

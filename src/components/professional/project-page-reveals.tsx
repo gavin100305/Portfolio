@@ -11,13 +11,13 @@ export function ProjectPageReveals() {
     const animations = new Set<Animation>();
     const pending = new Set<HTMLElement>();
     const cleanups: (() => void)[] = [];
-    const reveal = (element: HTMLElement, delay = 0, distance = 24) => {
+    const reveal = (element: HTMLElement, delay: number, distance: number, duration = 850, easing = "cubic-bezier(.16,1,.3,1)") => {
       element.style.removeProperty("opacity");
       pending.delete(element);
       const animation = element.animate([
         { opacity: 0, transform: `translateY(${distance}px)` },
         { opacity: 1, transform: "translateY(0)" },
-      ], { duration: 850, delay, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+      ], { duration, delay, easing, fill: "backwards" });
       animations.add(animation);
       const cancel = () => animation.cancel();
       element.addEventListener("pointerdown", cancel);
@@ -34,7 +34,12 @@ export function ProjectPageReveals() {
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
       visible.forEach((entry, index) => {
         observer.unobserve(entry.target);
-        reveal(entry.target as HTMLElement, index * 100);
+        const element = entry.target as HTMLElement;
+        if (element.matches("li")) {
+          reveal(element, index * 110, 18, 1150, "cubic-bezier(.25,.55,.35,1)");
+        } else {
+          reveal(element, index * 100, 24);
+        }
       });
     }, { threshold: .08, rootMargin: "0px 0px -24px 0px" });
     page.querySelectorAll<HTMLElement>(".folio-all-projects-grid > li, footer").forEach(element => {
