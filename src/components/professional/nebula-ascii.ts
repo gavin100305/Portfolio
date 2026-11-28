@@ -1,6 +1,6 @@
 const ramp = " .,:-+*xoO#%@";
 const ground = "#070b15";
-const channel = (value: number) => Math.min(31, Math.round((value * 1.48 + 24) / 8));
+const channel = (value: number) => Math.max(0, Math.min(31, Math.round(value / 8)));
 const luma = (r: number, g: number, b: number) => (r * .24 + g * .63 + b * .13) / 255;
 
 export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge: HTMLImageElement) {
@@ -26,7 +26,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
     grid.height = rows * 2;
     cellWidth = w / columns;
     cellHeight = h / rows;
-    display!.font = `600 ${cellWidth * 1.43}px ui-monospace, Menlo, Consolas, monospace`;
+    display!.font = `650 ${cellWidth * 1.54}px ui-monospace, Menlo, Consolas, monospace`;
     display!.textAlign = "center";
     display!.textBaseline = "middle";
     sample!.imageSmoothingQuality = "high";
@@ -62,10 +62,15 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
         luma(data[i + stride + 4], data[i + stride + 5], data[i + stride + 6]));
       const star = peak > .51 && peak - light > .17;
       const tone = Math.min(1, Math.max(0, (light - .047) / .86));
-      const level = Math.round(tone ** .92 * (ramp.length - 1));
+      const level = Math.round(tone ** .78 * (ramp.length - 1));
       if (!level && !star) continue;
-      const lift = star ? (peak - light) * 190 : 0;
-      const red = channel(r + lift), green = channel(g + lift), blue = channel(b + lift);
+      // Open up the midtones while keeping bright clouds from losing their hue.
+      const brightest = Math.max(1, r, g, b);
+      const exposure = Math.min(1.83, 224 / brightest);
+      const lift = star ? 25 + (peak - light) * 245 : 28;
+      const red = channel(r * exposure + (r - g) * .14 + lift);
+      const green = channel(g * exposure + lift);
+      const blue = channel(b * exposure + (b - g) * .19 + lift);
       const key = (red << 10) | (green << 5) | blue;
       let ink = inks.get(key);
       if (!ink) {
@@ -73,7 +78,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
         inks.set(key, ink);
       }
       display!.fillStyle = ink;
-      display!.fillText(star ? "+" : ramp[level], (x / 2 + .5) * cellWidth, (y / 2 + .52) * cellHeight);
+      display!.fillText(star ? "*" : ramp[level], (x / 2 + .5) * cellWidth, (y / 2 + .52) * cellHeight);
     }
   }
 
