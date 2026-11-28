@@ -34,6 +34,7 @@ export function PageArtwork({ children }: { children: ReactNode }) {
     const canvas = canvasRef.current!;
     const shell = canvas.closest<HTMLElement>(".professional-shell");
     if (!shell) return;
+    const contours = shell.querySelector<HTMLElement>(".folio-contours");
     const media = matchMedia(desktopMotion);
     const root = document.documentElement;
     let cleanUp = () => {};
@@ -91,7 +92,7 @@ export function PageArtwork({ children }: { children: ReactNode }) {
           }
           if (outgoing?.id === "pond") outgoing = undefined;
         }
-        view.contourWidth = parseFloat(getComputedStyle(shell, "::before").width) || 128;
+        view.contourWidth = contours?.getBoundingClientRect().width || 128;
         schedule();
       }
 
