@@ -9,6 +9,7 @@
   --folio-accent: #2457e6;
   --folio-accent-ink: #ffffff;
   --folio-pattern-opacity: .16;
+  --folio-contour-gold: #9b773c73;
   --folio-key-face: #fafafa;
   --folio-key-base: #e2e2e2;
   --folio-key-edge: #c5c5c5;
@@ -44,6 +45,7 @@ html[data-professional-theme="dark"] .professional-shell {
   --folio-accent: #7297ff;
   --folio-accent-ink: #000000;
   --folio-pattern-opacity: .19;
+  --folio-contour-gold: #c6a36866;
   --folio-key-face: #222222;
   --folio-key-base: #121212;
   --folio-key-edge: #393939;
@@ -70,6 +72,11 @@ html:has(.professional-shell)::-webkit-scrollbar,
 body:has(.professional-shell)::-webkit-scrollbar,
 .professional-shell *::-webkit-scrollbar { display: none; }
 /* Continuous orbital contours sit in the margins as a deliberate graphic. */
+@property --folio-gold-front {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: -24px;
+}
 .professional-shell::before,
 .professional-shell::after {
   content: "";
@@ -80,8 +87,8 @@ body:has(.professional-shell)::-webkit-scrollbar,
   height: 100%;
   z-index: -1;
   pointer-events: none;
-  opacity: var(--folio-pattern-opacity);
-  background: var(--folio-foreground);
+  --folio-contour-neutral: color-mix(in srgb, var(--folio-foreground) calc(var(--folio-pattern-opacity) * 100%), transparent);
+  background-color: var(--folio-contour-neutral);
   mask: url('/textures/orbit-contours.svg') center / 100% 100% no-repeat;
 }
 .professional-shell::after {
@@ -89,6 +96,25 @@ body:has(.professional-shell)::-webkit-scrollbar,
   right: 0;
   mask-image: url('/textures/orbit-contours-lower.svg');
   transform: scaleX(-1);
+}
+.professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::before,
+.professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::after {
+  background: linear-gradient(
+    to bottom,
+    var(--folio-contour-gold) calc(var(--folio-gold-front) - 24px),
+    var(--folio-contour-neutral) calc(var(--folio-gold-front) + 24px)
+  );
+  --folio-gold-front: calc(100% + 24px);
+  animation: folio-contour-sweep 6s linear both;
+}
+@keyframes folio-contour-sweep {
+  0% { --folio-gold-front: -24px; }
+  65% { --folio-gold-front: 105svh; }
+  100% { --folio-gold-front: calc(100% + 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::before,
+  .professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::after { animation: none; }
 }
 .folio-page-artwork, .folio-page-flowers { display: none; }
 @media (min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
