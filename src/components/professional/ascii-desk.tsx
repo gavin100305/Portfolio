@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createAsciiTerrain } from "./ascii-terrain";
 import { createDeskCells, DESK_HEIGHT, DESK_WIDTH, type AsciiCell } from "./ascii-scene";
 
 const fallback = `                         .          +
@@ -20,8 +21,8 @@ const fallback = `                         .          +
     |_|                              |_|`;
 
 const colors = {
-  dark: { screen: "#8be5ed", planet: "#d0a66c", ring: "#b8a6e5", leaf: "#80aa88", star: "#87bddc" },
-  light: { screen: "#087588", planet: "#8c592c", ring: "#6a538a", leaf: "#427454", star: "#346e99" },
+  dark: { screen: "#8be5ed", planet: "#d0a66c", ring: "#b8a6e5", leaf: "#80aa88", star: "#87bddc", terrain: ["#4a75a1", "#766ca8"] as const },
+  light: { screen: "#087588", planet: "#8c592c", ring: "#6a538a", leaf: "#427454", star: "#346e99", terrain: ["#6885a2", "#685f88"] as const },
 };
 
 export function AsciiDesk() {
@@ -37,10 +38,12 @@ export function AsciiDesk() {
     const still = document.createElement("canvas");
     const base = still.getContext("2d");
     if (!base) return;
+    const terrain = createAsciiTerrain();
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0, previousFrame = 0, start = 0, width = 0, height = 0, columns = 160;
     let cells: AsciiCell[] = [], animatedCells: AsciiCell[] = [], visible = false, mounted = true, initialized = false, finished = false, playing = false;
-    let foreground = "#171717", accent = "#2457e6", ink = colors.light;
+    let foreground = "#171717", accent = "#2457e6";
+    let ink: (typeof colors)[keyof typeof colors] = colors.light;
     const rowCount = () => Math.round(columns * DESK_HEIGHT / DESK_WIDTH);
 
     const paintCell = (ctx: CanvasRenderingContext2D, cell: AsciiCell, x = cell.x, y = cell.y, alpha = 1, color?: string) => {
@@ -118,6 +121,7 @@ export function AsciiDesk() {
     };
     const paintDesk = (time: number) => {
       context.clearRect(0, 0, width, height);
+      terrain(context, width, height, motion.matches ? 2 : Math.max(0, time - start) / 1000, ink.terrain);
       context.globalAlpha = 1;
       context.drawImage(still, 0, 0, width, height);
       paintActivity(time);
@@ -166,7 +170,7 @@ export function AsciiDesk() {
         paintDesk(time);
       } else {
         context.clearRect(0, 0, width, height);
-          cells.forEach(cell => {
+        cells.forEach(cell => {
           const progress = Math.max(0, Math.min(1, (elapsed - cell.delay - cell.seed * 480) / (cell.accent ? 1900 : 3500)));
           if (!progress) return;
           const eased = progress * progress * (3 - 2 * progress);
@@ -225,6 +229,6 @@ export function AsciiDesk() {
 
   return <div ref={layerRef} className="ascii-desk-layer" data-ready={ready}>
     <pre className="ascii-fallback" aria-hidden="true">{fallback}</pre>
-    <canvas ref={canvasRef} role="img" aria-label="Dot art of a retro computer, keyboard and coffee mug beside a window overlooking a ringed planet." />
+    <canvas ref={canvasRef} role="img" aria-label="Dot art of a retro computer, keyboard and coffee mug beside a window overlooking a ringed planet, with an ASCII lunar landscape scrolling behind the desk." />
   </div>;
 }
