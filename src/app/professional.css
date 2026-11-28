@@ -84,8 +84,8 @@ body:has(.professional-shell)::-webkit-scrollbar,
   initial-value: -24px;
 }
 .professional-shell::before,
-.professional-shell::after {
-  content: "";
+.professional-shell::after,
+.folio-retro-contours {
   position: absolute;
   top: 0;
   left: 0;
@@ -93,6 +93,10 @@ body:has(.professional-shell)::-webkit-scrollbar,
   height: 100%;
   z-index: -1;
   pointer-events: none;
+}
+.professional-shell::before,
+.professional-shell::after {
+  content: "";
   --folio-contour-neutral: color-mix(in srgb, var(--folio-foreground) calc(var(--folio-pattern-opacity) * 100%), transparent);
   background-color: var(--folio-contour-neutral);
   mask: url('/textures/orbit-contours.svg') center / 100% 100% no-repeat;
@@ -110,6 +114,28 @@ body:has(.professional-shell)::-webkit-scrollbar,
   right: 0;
   mask-image: url('/textures/orbit-contours-lower.svg');
   transform: scaleX(-1);
+}
+.folio-retro-contours {
+  display: none;
+  color: var(--folio-foreground);
+  opacity: var(--folio-pattern-opacity);
+}
+.folio-retro-contours[data-side="right"] {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.professional-shell:has(> .folio-page-artwork[data-artwork="desk"]) .folio-retro-contours { display: block; }
+.professional-shell:has(> .folio-page-artwork[data-artwork="desk"])::before,
+.professional-shell:has(> .folio-page-artwork[data-artwork="desk"])::after { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .folio-retro-contours path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  html:not([data-folio-intro="pending"]) .folio-retro-contours path {
+    animation: folio-trace-contour 10s linear both;
+  }
+}
+@keyframes folio-trace-contour {
+  to { stroke-dashoffset: 0; }
 }
 .professional-shell:has(> .folio-page-artwork[data-artwork="grove"]) {
   --folio-contour-reveal-color: var(--folio-contour-gold);
