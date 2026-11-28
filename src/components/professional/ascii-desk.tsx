@@ -11,17 +11,17 @@ const fallback = `                         .          +
    | | $ npm run    || |   |        '---'   + |
    | |   build _    || |   |_________________|
    | |______________|| /
-   |_________________|/              ( (
-         |_____|                    .---.
-  ______/_______\\__________________|___|___
+   |_________________|/
+         |_____|
+  ______/_______\\__________________________
  /       [::::::::::]      ()              /|
 /_______________________________________ / |
     | |                              | |
     |_|                              |_|`;
 
 const colors = {
-  dark: { screen: "#8be5ed", planet: "#d0a66c", ring: "#b8a6e5", leaf: "#80aa88", steam: "#bacde1", star: "#87bddc" },
-  light: { screen: "#087588", planet: "#8c592c", ring: "#6a538a", leaf: "#427454", steam: "#52758b", star: "#346e99" },
+  dark: { screen: "#8be5ed", planet: "#d0a66c", ring: "#b8a6e5", leaf: "#80aa88", star: "#87bddc", haze: ["#4e7fbf", "#7769b6"] },
+  light: { screen: "#087588", planet: "#8c592c", ring: "#6a538a", leaf: "#427454", star: "#346e99", haze: ["#7299c4", "#9080ad"] },
 };
 
 export function AsciiDesk() {
@@ -53,6 +53,7 @@ export function AsciiDesk() {
       const rows = rowCount();
       const scanProgress = (time % 4400) / 4400;
       const scan = 228 + scanProgress * 83;
+      const drift = motion.matches ? 0 : time / 4100;
       if (!motion.matches) {
         context.fillStyle = ink.screen;
         context.globalAlpha = .19 * Math.sin(scanProgress * Math.PI);
@@ -62,17 +63,21 @@ export function AsciiDesk() {
         }
       }
       animatedCells.forEach(cell => {
+        if (cell.kind === "haze") {
+          const x = cell.x / columns, y = cell.y / rows;
+          const center = .28 + .19 * Math.sin(x * 5.3 - drift);
+          const spread = Math.exp(-((y - center) ** 2) / .018);
+          const light = .08 + .52 * spread * (.67 + .33 * Math.sin(x * 9 - y * 5 + drift));
+          paintCell(context, cell, cell.x, cell.y, light, ink.haze[cell.seed < .24 ? 0 : 1]);
+          return;
+        }
         if (motion.matches) {
           if (cell.kind) paintCell(context, cell, cell.x, cell.y, .18);
           return;
         }
         const { x, y, material, seed } = cell;
         const pulse = Math.max(0, Math.sin(time / (850 + seed * 1400) + seed * 70)) ** 4;
-        if (material === "steam") {
-          const rise = (time / 2800 + y / rows * 5) % 1;
-          paintCell(context, cell, x + Math.sin(rise * 6 + y * .29) * rise * 2, y - rise * rows * .066,
-            Math.sin(rise * Math.PI) ** 2 * .75);
-        } else if (material === "planet" || material === "ring") {
+        if (material === "planet" || material === "ring") {
           const band = Math.max(0, Math.cos(x * .19 + y * .53 - time / 850)) ** 6;
           if (band > .04) paintCell(context, cell, x, y, band * .64,
             material === "ring" ? ink.star : ink.ring);
@@ -88,7 +93,7 @@ export function AsciiDesk() {
     const paintStill = () => {
       base.clearRect(0, 0, width, height);
       cells.forEach(cell => {
-        if (!cell.kind && (cell.material !== "steam" || motion.matches)) paintCell(base, cell);
+        if (!cell.kind) paintCell(base, cell);
       });
       base.globalAlpha = 1;
     };
@@ -138,7 +143,7 @@ export function AsciiDesk() {
         paintActivity(time);
       } else {
         cells.forEach(cell => {
-          if (cell.kind === "background") return;
+          if (cell.kind) return;
           const progress = Math.max(0, Math.min(1, (elapsed - cell.delay - cell.seed * 480) / (cell.accent ? 1900 : 3500)));
           if (!progress) return;
           const eased = progress * progress * (3 - 2 * progress);
@@ -197,6 +202,6 @@ export function AsciiDesk() {
 
   return <div ref={layerRef} className="ascii-desk-layer" data-ready={ready}>
     <pre className="ascii-fallback" aria-hidden="true">{fallback}</pre>
-    <canvas ref={canvasRef} role="img" aria-label="Dot art of a retro computer, keyboard and coffee beside a window overlooking a ringed planet. The CRT glows cyan and the planet has warm bands." />
+    <canvas ref={canvasRef} role="img" aria-label="Dot art of a retro computer and keyboard beside a window overlooking a ringed planet, with blue and violet dots in the background." />
   </div>;
 }
