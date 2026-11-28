@@ -1,6 +1,6 @@
-const ramp = " .,:;+=*ox%#@";
+const ramp = " .,:-+*xoO#%@";
 const ground = "#070b15";
-const channel = (value: number) => Math.min(31, Math.round((value * 1.23 + 17) / 8));
+const channel = (value: number) => Math.min(31, Math.round((value * 1.34 + 19) / 8));
 const luma = (r: number, g: number, b: number) => (r * .24 + g * .63 + b * .13) / 255;
 
 export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge: HTMLImageElement) {
@@ -20,13 +20,13 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     display!.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-    const columns = Math.max(58, Math.min(148, Math.round(w / 5.55)));
-    const rows = Math.max(1, Math.round(h / (w / columns * 1.39)));
+    const columns = Math.max(58, Math.min(152, Math.round(w / 5.25)));
+    const rows = Math.max(1, Math.round(h / (w / columns * 1.35)));
     grid.width = columns * 2;
     grid.height = rows * 2;
     cellWidth = w / columns;
     cellHeight = h / rows;
-    display!.font = `600 ${cellWidth * 1.5}px ui-monospace, Menlo, Consolas, monospace`;
+    display!.font = `600 ${cellWidth * 1.43}px ui-monospace, Menlo, Consolas, monospace`;
     display!.textAlign = "center";
     display!.textBaseline = "middle";
     sample!.imageSmoothingQuality = "high";
@@ -55,16 +55,16 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
       const average = (c: number) => (data[c] + data[c + 4] + data[c + stride] + data[c + stride + 4]) / 4;
       const [r, g, b] = [average(i), average(i + 1), average(i + 2)];
       const light = luma(r, g, b);
-      const level = Math.min(ramp.length - 1, Math.floor(light ** .79 * ramp.length));
-      if (!level) continue;
-
       // Preserve small stellar peaks that would disappear in the cell average.
       const peak = Math.max(luma(data[i], data[i + 1], data[i + 2]),
         luma(data[i + 4], data[i + 5], data[i + 6]),
         luma(data[i + stride], data[i + stride + 1], data[i + stride + 2]),
         luma(data[i + stride + 4], data[i + stride + 5], data[i + stride + 6]));
-      const star = peak > .52 && peak - light > .19;
-      const lift = star ? (peak - light) * 160 : 0;
+      const star = peak > .51 && peak - light > .17;
+      const tone = Math.min(1, Math.max(0, (light - .047) / .86));
+      const level = Math.round(tone ** .92 * (ramp.length - 1));
+      if (!level && !star) continue;
+      const lift = star ? (peak - light) * 190 : 0;
       const red = channel(r + lift), green = channel(g + lift), blue = channel(b + lift);
       const key = (red << 10) | (green << 5) | blue;
       let ink = inks.get(key);
@@ -73,7 +73,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
         inks.set(key, ink);
       }
       display!.fillStyle = ink;
-      display!.fillText(star ? "*" : ramp[level], (x / 2 + .5) * cellWidth, (y / 2 + .52) * cellHeight);
+      display!.fillText(star ? "+" : ramp[level], (x / 2 + .5) * cellWidth, (y / 2 + .52) * cellHeight);
     }
   }
 
