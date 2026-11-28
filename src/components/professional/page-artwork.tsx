@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { animatePalette, readPalette } from "./artwork-palette";
+import { animatePalette, snapshotPalette } from "./artwork-palette";
 import { makePageSnow } from "./page-artwork-snow";
 import { openingArtwork, type ArtworkId } from "./artwork-scenes";
 import { makePageFlowers } from "./page-artwork-flowers";
@@ -14,7 +14,6 @@ export const PageArtworkSelection = createContext<(artwork: ArtworkId) => void>(
 
 const desktopMotion = "(min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)";
 const fadeDuration = .72;
-
 type ActiveLayer = {
   id: ArtworkId; scene: PageScene; time: number; opacity: number;
 };
@@ -25,12 +24,12 @@ export function PageArtwork({ children }: { children: ReactNode }) {
   const flowerLayer = useRef<HTMLDivElement>(null);
   const desired = useRef<ArtworkId>(openingArtwork);
   const resume = useRef<() => void>(() => {});
-  const previousPalette = useRef<{ colors: ReturnType<typeof readPalette>; scene: ArtworkId } | null>(null);
+  const previousPalette = useRef<ReturnType<typeof snapshotPalette> | null>(null);
 
   function selectArtwork(scene: ArtworkId) {
     if (scene === artwork) return;
     const shell = canvasRef.current?.closest<HTMLElement>(".professional-shell");
-    if (shell) previousPalette.current = { colors: readPalette(shell), scene: artwork };
+    if (shell) previousPalette.current = snapshotPalette(shell, artwork);
     setArtwork(scene);
   }
 

@@ -31,7 +31,6 @@
   --folio-accent-dark: #7297ff;
   --folio-button-tone: #2457e6;
   --folio-palette-progress: 1;
-  --folio-accent: var(--folio-accent-light);
   --folio-accent-ink: #ffffff;
   --folio-pattern-opacity: .16;
   --folio-contour-pond: #547e897a;
@@ -42,10 +41,6 @@
   --folio-key-base: #e2e2e2;
   --folio-key-edge: #c5c5c5;
   --folio-key-highlight: #ffffff;
-  --folio-key-cobalt-face: var(--folio-button-tone);
-  --folio-key-cobalt-base: color-mix(in srgb, var(--folio-button-tone) 66%, black);
-  --folio-key-cobalt-edge: color-mix(in srgb, var(--folio-button-tone) 80%, black);
-  --folio-key-cobalt-highlight: color-mix(in srgb, var(--folio-button-tone) 62%, white);
   --folio-frame-surface: #f4f4f3;
   --folio-frame-edge: #c5c5c3;
   --folio-frame-highlight: #ffffff;
@@ -70,7 +65,6 @@ html[data-professional-theme="dark"] .professional-shell {
   --folio-subtle: #737373;
   --folio-border: #232323;
   --folio-surface: #141414;
-  --folio-accent: var(--folio-accent-dark);
   --folio-accent-ink: #000000;
   --folio-pattern-opacity: .19;
   --folio-contour-pond: #69b5b073;
@@ -95,6 +89,22 @@ html[data-professional-theme="dark"] .professional-shell {
   --folio-print-shadow: #000000b3;
   color-scheme: dark;
 }
+:where(.professional-shell, [data-folio-palette]) {
+  --folio-accent: var(--folio-accent-light);
+  --folio-key-cobalt-face: var(--folio-button-tone);
+  --folio-key-cobalt-base: color-mix(in srgb, var(--folio-button-tone) 66%, black);
+  --folio-key-cobalt-edge: color-mix(in srgb, var(--folio-button-tone) 80%, black);
+  --folio-key-cobalt-highlight: color-mix(in srgb, var(--folio-button-tone) 62%, white);
+}
+html[data-professional-theme="dark"] :where(.professional-shell, [data-folio-palette]) {
+  --folio-accent: var(--folio-accent-dark);
+}
+[data-folio-palette] {
+  --folio-local-progress: clamp(0, (var(--folio-palette-progress) - var(--folio-palette-position)) * var(--folio-palette-scale) + .5, 1);
+  --folio-accent-light: color-mix(in oklab, var(--folio-from-light, var(--folio-origin-light)), var(--folio-target-light) calc(var(--folio-local-progress) * 100%));
+  --folio-accent-dark: color-mix(in oklab, var(--folio-from-dark, var(--folio-origin-dark)), var(--folio-target-dark) calc(var(--folio-local-progress) * 100%));
+  --folio-button-tone: color-mix(in oklab, var(--folio-from-button, var(--folio-origin-button)), var(--folio-target-button) calc(var(--folio-local-progress) * 100%));
+}
 body:has(.professional-shell) { background: #ffffff; }
 html[data-professional-theme="dark"] body:has(.professional-shell) { background: #000000; }
 /* Keep wheel, touch, and keyboard scrolling while hiding the chrome. */
@@ -113,11 +123,11 @@ body:has(.professional-shell)::-webkit-scrollbar,
   z-index: -1;
   pointer-events: none;
   --folio-contour-neutral: color-mix(in srgb, var(--folio-foreground) calc(var(--folio-pattern-opacity) * 100%), transparent);
-  --folio-contour-front: calc((100% + 48px) * var(--folio-palette-progress) - 24px);
+  --folio-contour-front: calc((100% + var(--folio-palette-band, 48px)) * var(--folio-palette-progress) - var(--folio-palette-band, 48px) / 2);
   background: linear-gradient(
     to bottom,
-    var(--folio-contour-reveal-color, var(--folio-contour-neutral)) calc(var(--folio-contour-front) - 24px),
-    var(--folio-contour-source, var(--folio-contour-neutral)) calc(var(--folio-contour-front) + 24px)
+    var(--folio-contour-reveal-color, var(--folio-contour-neutral)) calc(var(--folio-contour-front) - var(--folio-palette-band, 48px) / 2),
+    var(--folio-contour-source, var(--folio-contour-neutral)) calc(var(--folio-contour-front) + var(--folio-palette-band, 48px) / 2)
   );
   mask-image: url("#folio-contour-left");
 }
@@ -808,7 +818,7 @@ html[data-professional-theme="dark"] .folio-keycap[data-tone="neutral"] .folio-t
 }
 
 /* Contribution levels keep their contrast against the neutral key bed. */
-.folio-github {
+.folio-contribution-key, .folio-contribution-swatch {
   --contribution-0: var(--folio-key-face);
   --contribution-0-base: var(--folio-key-base);
   --contribution-1: color-mix(in srgb, var(--folio-accent) 17%, var(--folio-surface));
