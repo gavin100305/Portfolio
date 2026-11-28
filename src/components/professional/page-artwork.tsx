@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { makePageSnow } from "./page-artwork-snow";
 import { openingArtwork, type ArtworkId } from "./artwork-scenes";
 import { makePageFlowers } from "./page-artwork-flowers";
@@ -13,17 +13,68 @@ export const PageArtworkSelection = createContext<(artwork: ArtworkId) => void>(
 
 const desktopMotion = "(min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)";
 const fadeDuration = .72;
+const paletteDuration = 6000;
+const paletteColors = ["--folio-accent-light", "--folio-accent-dark", "--folio-button-tone"] as const;
+const contourColor = {
+  desk: "",
+  pond: "var(--folio-contour-pond)",
+  plateau: "var(--folio-contour-meadow)",
+  grove: "var(--folio-contour-gold)",
+  snow: "var(--folio-contour-snow)",
+} satisfies Record<ArtworkId, string>;
+
+function readPalette(shell: HTMLElement) {
+  const computed = getComputedStyle(shell);
+  return Object.fromEntries(paletteColors.map(name => [name, computed.getPropertyValue(name).trim()]));
+}
 
 type ActiveLayer = {
   id: ArtworkId; scene: PageScene; time: number; opacity: number;
 };
 
 export function PageArtwork({ children }: { children: ReactNode }) {
-  const [artwork, selectArtwork] = useState<ArtworkId>(openingArtwork);
+  const [artwork, setArtwork] = useState<ArtworkId>(openingArtwork);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const flowerLayer = useRef<HTMLDivElement>(null);
   const desired = useRef<ArtworkId>(openingArtwork);
   const resume = useRef<() => void>(() => {});
+  const previousPalette = useRef<{ colors: ReturnType<typeof readPalette>; scene: ArtworkId } | null>(null);
+
+  function selectArtwork(scene: ArtworkId) {
+    if (scene === artwork) return;
+    const shell = canvasRef.current?.closest<HTMLElement>(".professional-shell");
+    if (shell) previousPalette.current = { colors: readPalette(shell), scene: artwork };
+    setArtwork(scene);
+  }
+
+  useLayoutEffect(() => {
+    const previous = previousPalette.current;
+    const shell = canvasRef.current?.closest<HTMLElement>(".professional-shell");
+    previousPalette.current = null;
+    if (!previous || !shell) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+
+    const destination = readPalette(shell);
+    shell.style.setProperty("--folio-contour-source", contourColor[previous.scene]);
+    // The same animation moves the contour front and blends both modes'
+    // accent values, even if the user toggles light/dark during the sweep.
+    const palette = shell.animate([
+      { ...previous.colors, "--folio-palette-progress": "0" },
+      { ...destination, "--folio-palette-progress": "1" },
+    ], { duration: paletteDuration, easing: "linear" });
+    function stop() {
+      palette.cancel();
+      shell?.style.removeProperty("--folio-contour-source");
+    }
+    function preferenceChanged() { if (motion.matches) stop(); }
+    palette.onfinish = stop;
+    motion.addEventListener("change", preferenceChanged);
+    return () => {
+      motion.removeEventListener("change", preferenceChanged);
+      stop();
+    };
+  }, [artwork]);
 
   useEffect(() => {
     desired.current = artwork;
