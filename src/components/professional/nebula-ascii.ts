@@ -1,6 +1,6 @@
 const ramp = " .,:-+*xoO#%@";
 const ground = "#070b15";
-const channel = (value: number) => Math.min(31, Math.round((value * 1.34 + 19) / 8));
+const channel = (value: number) => Math.min(31, Math.round((value * 1.48 + 24) / 8));
 const luma = (r: number, g: number, b: number) => (r * .24 + g * .63 + b * .13) / 255;
 
 export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge: HTMLImageElement) {

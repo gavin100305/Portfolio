@@ -272,14 +272,14 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   inset: 0;
   pointer-events: none;
   content: "";
-  background: radial-gradient(ellipse 31% 20% at center, #070b15df 0 37%, #070b1573 63%, transparent 100%);
+  background: radial-gradient(ellipse 28% 19% at 50% 13%, #070b15bf, transparent 100%);
 }
 .nebula-name {
   position: absolute;
   z-index: 1;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  top: 9%;
+  transform: translateX(-50%);
   margin: 0;
   color: #fff8f0;
   font: 700 clamp(2.6px, .66cqw, 4.45px)/1.02 var(--font-geist-mono), monospace;
