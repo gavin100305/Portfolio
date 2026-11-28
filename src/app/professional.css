@@ -281,11 +281,10 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   top: 13%;
   margin: 0;
   color: #fff8f0;
-  font-size: clamp(20px, 7.4cqw, 53px);
-  font-weight: 500;
-  line-height: .96;
-  letter-spacing: -.065em;
-  text-shadow: 0 2px 20px #070c1cba;
+  font: 700 clamp(3px, .76cqw, 5.1px)/1.02 var(--font-geist-mono), monospace;
+  letter-spacing: 0;
+  white-space: pre;
+  text-shadow: 0 1px 5px #070c1c;
 }
 .artwork-scenic .artwork-water { visibility: hidden; }
 .artwork-scenic .artwork-water[data-ready="true"] { visibility: visible; }

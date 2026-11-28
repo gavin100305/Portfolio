@@ -3,6 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { createNebulaAscii } from "./nebula-ascii";
 import { openingScene } from "./artwork-scenes";
 
+const asciiName = ` ###                #                ####
+#                                   #
+#      ###  #   #  ##   ####        #      ###   ###  # ##   ###   ####
+# ###     # #   #   #   #   #        ###  #   #     # ##  # #   # #
+#   #  #### #   #   #   #   #           # #   #  #### #     #####  ###
+#   # #   #  # #    #   #   #           # #   # #   # #     #         #
+ ###   ####   #    ###  #   #       ####   ###   #### #      ###  ####`;
+
 function loadPlate(src: string) {
   const image = new window.Image();
   image.src = src;
@@ -91,6 +99,6 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     <Image className="nebula-poster" fill unoptimized preload sizes="(max-width: 750px) 100vw, 675px"
       src={openingScene.image} alt={openingScene.description} onLoad={() => setPosterReady(true)} />
     <canvas ref={canvas} aria-hidden="true" />
-    <p className="nebula-name">Gavin Soares</p>
+    <pre className="nebula-name" role="img" aria-label="Gavin Soares">{asciiName}</pre>
   </div>;
 }
