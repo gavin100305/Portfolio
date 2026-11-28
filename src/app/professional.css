@@ -155,9 +155,9 @@ body:has(.professional-shell)::-webkit-scrollbar,
   --folio-contour-reveal-color: var(--folio-contour-gold);
 }
 .professional-shell:has(> .folio-page-artwork[data-artwork="snow"]) {
-  --folio-accent-light: #436884;
-  --folio-accent-dark: #a9c5dd;
-  --folio-button-tone: #486881;
+  --folio-accent-light: #296988;
+  --folio-accent-dark: #95d0ed;
+  --folio-button-tone: #2c6c92;
   --folio-contour-reveal-color: var(--folio-contour-snow);
 }
 .folio-page-artwork, .folio-page-flowers { display: none; }
