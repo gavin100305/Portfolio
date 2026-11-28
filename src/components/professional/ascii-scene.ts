@@ -1,6 +1,6 @@
 export type AsciiCell = {
   x: number; y: number; strength: number; accent: boolean;
-  seed: number; delay: number; kind?: "background" | "haze";
+  seed: number; delay: number;
   material?: "screen" | "planet" | "ring" | "leaf" | "star";
 };
 
@@ -102,6 +102,12 @@ export function createDeskCells(columns: number): AsciiCell[] {
   line([[550,400],[555,414],[578,418]], 170, 2.5);
   line([[552,403],[556,408]], 220, 3);
 
+  // Coffee mug resting on its saucer.
+  ctx.beginPath(); ctx.ellipse(711, 382, 29, 9, 0, 0, Math.PI * 2); ctx.strokeStyle = gray(45); ctx.lineWidth = 5; ctx.stroke();
+  box(688, 345, 42, 36, 44, 150, 5);
+  ctx.beginPath(); ctx.ellipse(709, 346, 21, 6, 0, 0, Math.PI * 2); ctx.fillStyle = gray(0); ctx.fill(); ctx.strokeStyle = gray(150); ctx.lineWidth = 4; ctx.stroke();
+  line([[732, 352], [744, 353], [744, 370], [732, 372]], 135, 4);
+
   // Rasterize small cobalt details into the same dot grid as the case.
   const accentCanvas = document.createElement("canvas");
   accentCanvas.width = DESK_WIDTH; accentCanvas.height = DESK_HEIGHT;
@@ -177,31 +183,5 @@ export function createDeskCells(columns: number): AsciiCell[] {
     cells.push({ x: 10 + (letterIndex * 6 + x) * .95, y: 10 + y * .95,
       strength: .65, accent: false, seed: random(90000 + letterIndex * 35 + y * 5 + x), delay: 420 });
   })));
-  // Sparse ambient dots occupy only negative space, away from the artwork/name.
-  const occupied = [...cells];
-  const inBackground = (x: number, y: number) => {
-    const px = (x + .5) * cellWidth, py = (y + .5) * cellHeight;
-    return !((px > 25 && px < 340 && py < 77) ||
-      (px > 210 && px < 530 && py > 140 && py < 405) ||
-      (px > 580 && px < 905 && py > 40 && py < 355) ||
-      (px > 480 && px < 605 && py > 335 && py < 397) ||
-      (px > 105 && px < 935 && py > 380) ||
-      (px > 105 && px < 210 && py > 260 && py < 405));
-  };
-  let added = 0;
-  for (let attempt = 0; attempt < 2400 && added < 88; attempt++) {
-    const x = 3 + random(attempt + 200000) * (columns - 6);
-    const y = 3 + random(attempt + 300000) * (rows - 6);
-    if (!inBackground(x, y)) continue;
-    if (occupied.some(cell => Math.hypot(cell.x - x, cell.y - y) < 3)) continue;
-    cells.push({ x, y, strength: .3, accent: added % 4 === 0, seed: random(attempt + 400000), delay: 0, kind: "background" });
-    added++;
-  }
-  // A loose dot field catches light in the gaps around the silhouette.
-  for (let y = 4; y < rows - 3; y += 3) for (let x = 4; x < columns - 3; x += 3) {
-    const seed = random(500000 + y * columns + x);
-    if (seed > .4 || !inBackground(x, y)) continue;
-    cells.push({ x, y, strength: .11 + seed * .35, accent: false, seed, delay: 0, kind: "haze" });
-  }
   return cells;
 }

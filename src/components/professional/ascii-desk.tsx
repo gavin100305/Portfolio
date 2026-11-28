@@ -20,8 +20,8 @@ const fallback = `                         .          +
     |_|                              |_|`;
 
 const colors = {
-  dark: { screen: "#8be5ed", planet: "#d0a66c", ring: "#b8a6e5", leaf: "#80aa88", star: "#87bddc", haze: ["#4e7fbf", "#7769b6"] },
-  light: { screen: "#087588", planet: "#8c592c", ring: "#6a538a", leaf: "#427454", star: "#346e99", haze: ["#7299c4", "#9080ad"] },
+  dark: { screen: "#8be5ed", planet: "#d0a66c", ring: "#b8a6e5", leaf: "#80aa88", star: "#87bddc" },
+  light: { screen: "#087588", planet: "#8c592c", ring: "#6a538a", leaf: "#427454", star: "#346e99" },
 };
 
 export function AsciiDesk() {
@@ -50,52 +50,77 @@ export function AsciiDesk() {
       ctx.beginPath(); ctx.arc((x+.5)*width/columns, (y+.5)*height/rowCount(), radius, 0, Math.PI*2); ctx.fill();
     };
     const paintActivity = (time: number) => {
+      if (motion.matches) return;
       const rows = rowCount();
-      const scanProgress = (time % 4400) / 4400;
-      const scan = 228 + scanProgress * 83;
-      const drift = motion.matches ? 0 : time / 4100;
-      if (!motion.matches) {
-        context.fillStyle = ink.screen;
-        context.globalAlpha = .19 * Math.sin(scanProgress * Math.PI);
-        const step = width / columns;
-        for (let x = 276 * width / DESK_WIDTH; x < 419 * width / DESK_WIDTH; x += step * 2) {
-          context.fillRect(x, scan * height / DESK_HEIGHT, step * .67, step * .46);
+      const scanPhase = time % 2400 / 2400;
+      const scan = 222 + scanPhase * 97;
+      const scanY = scan * height / DESK_HEIGHT;
+      const phosphor = context.createLinearGradient(0, scanY - height * .044, 0, scanY + height * .016);
+      phosphor.addColorStop(0, "transparent");
+      phosphor.addColorStop(.72, ink.screen);
+      phosphor.addColorStop(1, "transparent");
+      context.save();
+      context.beginPath();
+      context.roundRect(272 * width / DESK_WIDTH, 222 * height / DESK_HEIGHT, 149 * width / DESK_WIDTH, 93 * height / DESK_HEIGHT, 4);
+      context.clip();
+      context.fillStyle = phosphor;
+      context.globalAlpha = .38 * Math.sin(scanPhase * Math.PI);
+      context.fillRect(270 * width / DESK_WIDTH, scanY - height * .044, 157 * width / DESK_WIDTH, height * .06);
+      context.fillStyle = ink.screen;
+      context.globalAlpha = time % 1100 < 600 ? .8 : .12;
+      context.fillRect(410 * width / DESK_WIDTH, 267 * height / DESK_HEIGHT, 4 * width / DESK_WIDTH, 14 * height / DESK_HEIGHT);
+      context.restore();
+
+      const orbitX = 754 * columns / DESK_WIDTH - .5, orbitY = 170 * rows / DESK_HEIGHT - .5;
+      const driftX = Math.sin(time / 1020) * columns * .013;
+      const driftY = Math.cos(time / 1460) * rows * .025;
+      const tilt = Math.sin(time / 1250) * .14;
+      const cos = Math.cos(tilt), sin = Math.sin(tilt);
+      for (const cell of animatedCells) {
+        const { x, y, material, seed } = cell;
+        switch (material) {
+          case "planet":
+          case "ring": {
+            const dx = x - orbitX, dy = y - orbitY;
+            const band = (.5 + .5 * Math.cos(x * .25 + y * .64 - time / 414)) ** 3;
+            paintCell(context, cell, orbitX + driftX + dx * cos - dy * sin, orbitY + driftY + dx * sin + dy * cos,
+              .79 + .32 * band, band > .76 ? ink.star : undefined);
+            break;
+          }
+          case "leaf": {
+            const bend = Math.max(0, (350 - y * DESK_HEIGHT / rows) / 80);
+            paintCell(context, cell, x + Math.sin(time / 540 + bend) * bend * bend * columns * .017, y);
+            break;
+          }
+          case "star": {
+            const px = x + Math.sin(time / 690 + seed * 6) * columns * .014;
+            const py = y + Math.cos(time / 940 + seed * 5) * rows * .018;
+            if (px < columns * .629 || px > columns * .854 || py < rows * .138 || py > rows * .558) break;
+            if (Math.hypot(px - orbitX - driftX, py - orbitY - driftY) < columns * .056) break;
+            const twinkle = (.5 + .5 * Math.sin(time / (230 + seed * 680) + seed * 17)) ** 2;
+            paintCell(context, cell, px, py, .24 + twinkle * .92);
+            break;
+          }
+          case "screen": {
+            const proximity = Math.exp(-Math.abs(y * DESK_HEIGHT / rows - scan) / 13);
+            if (proximity > .06) paintCell(context, cell, x, y, proximity * .88);
+            break;
+          }
         }
       }
-      animatedCells.forEach(cell => {
-        if (cell.kind === "haze") {
-          const x = cell.x / columns, y = cell.y / rows;
-          const center = .28 + .19 * Math.sin(x * 5.3 - drift);
-          const spread = Math.exp(-((y - center) ** 2) / .018);
-          const light = .08 + .52 * spread * (.67 + .33 * Math.sin(x * 9 - y * 5 + drift));
-          paintCell(context, cell, cell.x, cell.y, light, ink.haze[cell.seed < .24 ? 0 : 1]);
-          return;
-        }
-        if (motion.matches) {
-          if (cell.kind) paintCell(context, cell, cell.x, cell.y, .18);
-          return;
-        }
-        const { x, y, material, seed } = cell;
-        const pulse = Math.max(0, Math.sin(time / (850 + seed * 1400) + seed * 70)) ** 4;
-        if (material === "planet" || material === "ring") {
-          const band = Math.max(0, Math.cos(x * .19 + y * .53 - time / 850)) ** 6;
-          if (band > .04) paintCell(context, cell, x, y, band * .64,
-            material === "ring" ? ink.star : ink.ring);
-        } else if (material === "screen") {
-          const glow = Math.exp(-Math.abs(y * DESK_HEIGHT / rows - scan) / 8);
-          if (glow > .06) paintCell(context, cell, x, y, glow * .68);
-        } else {
-          const alpha = .08 + pulse * .66;
-          paintCell(context, cell, x + (cell.kind ? Math.sin(time / 3100 + seed * 7) * .8 : 0), y, alpha);
-        }
-      });
     };
     const paintStill = () => {
       base.clearRect(0, 0, width, height);
-      cells.forEach(cell => {
-        if (!cell.kind) paintCell(base, cell);
-      });
+      for (const cell of cells) {
+        if (!cell.material || cell.material === "screen" || motion.matches) paintCell(base, cell);
+      }
       base.globalAlpha = 1;
+    };
+    const paintDesk = (time: number) => {
+      context.clearRect(0, 0, width, height);
+      context.globalAlpha = 1;
+      context.drawImage(still, 0, 0, width, height);
+      paintActivity(time);
     };
     const palette = () => {
       const style = getComputedStyle(figure);
@@ -104,9 +129,7 @@ export function AsciiDesk() {
       if (initialized) {
         paintStill();
         if (finished || motion.matches) {
-          context.clearRect(0,0,width,height); context.globalAlpha = 1;
-          context.drawImage(still,0,0,width,height);
-          paintActivity(performance.now());
+          paintDesk(performance.now());
         }
       }
     };
@@ -118,7 +141,9 @@ export function AsciiDesk() {
       canvas.width = still.width = Math.round(width * ratio); canvas.height = still.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0); base.setTransform(ratio, 0, 0, ratio, 0, 0);
       columns = width < 500 ? 170 : 240;
-      cells = createDeskCells(columns); animatedCells = cells.filter(cell => cell.kind || (cell.material && cell.material !== "leaf"));
+      cells = createDeskCells(columns);
+      animatedCells = [...cells.filter(cell => cell.material === "star"),
+        ...cells.filter(cell => cell.material && cell.material !== "star")];
       palette();
     };
     function syncPlayback() {
@@ -135,15 +160,13 @@ export function AsciiDesk() {
       if (!motion.matches && time - previousFrame < (finished ? 40 : 30)) return;
       previousFrame = time;
       const elapsed = finished || motion.matches ? 10000 : time - start;
-      context.clearRect(0, 0, width, height);
       if (elapsed >= 4900) {
         if (!finished) figure.dataset.revealState = "complete";
         finished = true;
-        context.globalAlpha = 1; context.drawImage(still, 0, 0, width, height);
-        paintActivity(time);
+        paintDesk(time);
       } else {
-        cells.forEach(cell => {
-          if (cell.kind) return;
+        context.clearRect(0, 0, width, height);
+          cells.forEach(cell => {
           const progress = Math.max(0, Math.min(1, (elapsed - cell.delay - cell.seed * 480) / (cell.accent ? 1900 : 3500)));
           if (!progress) return;
           const eased = progress * progress * (3 - 2 * progress);
@@ -202,6 +225,6 @@ export function AsciiDesk() {
 
   return <div ref={layerRef} className="ascii-desk-layer" data-ready={ready}>
     <pre className="ascii-fallback" aria-hidden="true">{fallback}</pre>
-    <canvas ref={canvasRef} role="img" aria-label="Dot art of a retro computer and keyboard beside a window overlooking a ringed planet, with blue and violet dots in the background." />
+    <canvas ref={canvasRef} role="img" aria-label="Dot art of a retro computer, keyboard and coffee mug beside a window overlooking a ringed planet." />
   </div>;
 }
