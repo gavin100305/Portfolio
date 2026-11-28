@@ -1,6 +1,7 @@
 export type AsciiCell = {
   x: number; y: number; strength: number; accent: boolean;
   seed: number; delay: number; kind?: "background";
+  material?: "screen" | "planet" | "ring" | "leaf" | "steam" | "star";
 };
 
 export const DESK_WIDTH = 1000;
@@ -134,7 +135,19 @@ export function createDeskCells(columns: number): AsciiCell[] {
     brightness /= 1275; blue /= 1275;
     if (brightness < .025 && blue < .08) continue;
     const seed = random(row * columns + col);
-    cells.push({ x: col, y: row, strength: blue > .08 ? Math.max(.4,blue) : brightness, accent: blue > .08, seed, delay: blue > .08 ? 1700 : y > 385 ? 0 : x < 560 ? 420 : 850 });
+    let material: AsciiCell["material"];
+    if (x > 626 && x < 859 && y > 74 && y < 316) {
+      const px = x - 754, py = y - 170;
+      const along = px * Math.cos(.34) - py * Math.sin(.34);
+      const across = px * Math.sin(.34) + py * Math.cos(.34);
+      const ring = Math.abs(Math.hypot(along / 93, across / 26) - 1) < .17;
+      material = blue > .08 ? "star" : ring && (across > 0 || Math.hypot(px, py) > 56) ? "ring"
+        : Math.hypot(px, py) <= 58 ? "planet" : "star";
+    } else if (x > 118 && x < 198 && y > 271 && y < 348) material = "leaf";
+    else if (x > 689 && x < 724 && y > 299 && y < 334) material = "steam";
+    else if (blue > .08) material = "screen";
+    cells.push({ x: col, y: row, strength: blue > .08 ? Math.max(.4,blue) : brightness,
+      accent: blue > .08, seed, delay: blue > .08 ? 1700 : y > 385 ? 0 : x < 560 ? 420 : 850, material });
   }
   // Draw the greeting as explicit dot glyphs so sampling cannot erase the letters.
   const greeting = [
@@ -150,7 +163,7 @@ export function createDeskCells(columns: number): AsciiCell[] {
   greeting.forEach((letter, letterIndex) => letter.forEach((row, y) => [...row].forEach((dot, x) => {
     if (dot !== "1") return;
     cells.push({ x: greetingX + (letterIndex * 6 + x) * greetingStep,
-      y: greetingY + y * greetingStep, strength: 1, accent: true,
+      y: greetingY + y * greetingStep, strength: 1, accent: true, material: "screen",
       seed: random(80000 + letterIndex * 35 + y * 5 + x), delay: 1700 });
   })));
   // Small dot lettering shares the illustration's assembly and replay timeline.
