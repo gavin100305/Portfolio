@@ -3,9 +3,9 @@
 import { playDialTick, unlockDialSound } from "@/lib/button-sound";
 import gsap from "gsap";
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { artworkOrder, openingArtwork, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
-import { PageArtworkSelection } from "./page-artwork";
-import { AsciiDesk } from "./ascii-desk";
+import { artworkOrder, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
+import { PageArtworkSelection } from "./page-artwork-palette";
+import { NebulaArtwork } from "./nebula-artwork";
 import { ScenicArtwork } from "./scenic-artwork";
 
 type Display = {
@@ -15,11 +15,11 @@ type Display = {
 };
 
 export function ArtworkFrame() {
+  const { artwork, selectArtwork: selectPageArtwork } = useContext(PageArtworkSelection);
   const [display, setDisplay] = useState<Display>({
-    active: openingArtwork, outgoing: null, reveal: { sequence: 0, direction: 1 },
+    active: artwork, outgoing: null, reveal: { sequence: 0, direction: 1 },
   });
-  const navigation = useRef<{ sequence: number; active: ArtworkId }>({ sequence: 0, active: openingArtwork });
-  const selectPageArtwork = useContext(PageArtworkSelection);
+  const navigation = useRef({ sequence: 0, active: artwork });
   const stageRef = useRef<HTMLDivElement>(null);
 
   function selectArtwork(id: ArtworkId) {
@@ -47,8 +47,8 @@ export function ArtworkFrame() {
   }
 
   const { active, outgoing, reveal } = display;
-  const photo = active === "desk" ? null : scenicArtworks[active];
-  const title = photo?.title ?? "Retro Desk";
+  const photo = active === "desk" ? openingScene : scenicArtworks[active];
+  const title = photo.title;
   const scenes = [outgoing, active].filter((artwork): artwork is ScenicId =>
     !!artwork && artwork !== "desk");
 
@@ -110,12 +110,12 @@ export function ArtworkFrame() {
     <div className="ascii-art-frame">
       <div className="ascii-stage" ref={stageRef}>
         <div
-          className="artwork-layer artwork-desk"
+          className="artwork-layer"
           data-artwork-layer={layerFor("desk")}
           hidden={layerFor("desk") === "hidden"}
           aria-hidden={active !== "desk"}
         >
-          <AsciiDesk />
+          <NebulaArtwork active={active === "desk"} />
         </div>
         {scenes.map(artwork => <div
           key={artwork}

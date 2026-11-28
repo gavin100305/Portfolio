@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DotMonogram } from "@/components/professional/brand";
 import { OpeningIntro } from "@/components/professional/opening-intro";
 import { PageArtwork } from "@/components/professional/page-artwork";
+import { PageArtworkPalette } from "@/components/professional/page-artwork-palette";
 import { ArtworkFrame } from "@/components/professional/artwork-frame";
 import { PageContours } from "@/components/professional/page-contours";
 import { ThemeToggle } from "@/components/professional/theme-toggle";
@@ -22,7 +23,8 @@ import "./professional.css";
 export default function Home() {
   return <div className="professional-shell min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
     <PageContours />
-    <PageArtwork>
+    <PageArtworkPalette>
+      <PageArtwork />
       <ButtonSoundEffects />
       <ScrollReveals />
       <OpeningIntro />
@@ -41,7 +43,7 @@ export default function Home() {
           <h1 className="sr-only">Gavin Soares | Full-Stack Developer & Software Engineer Portfolio</h1>
           <ArtworkFrame />
           <section aria-label="Introduction" className="folio-introduction mx-auto mt-7 w-full max-w-[760px] text-center sm:mt-9">
-            <p className="mx-auto max-w-[700px] text-base leading-[1.85] text-folio-muted sm:text-[17px]">I’m a Computer Engineering student in Mumbai. I build full-stack applications, work with AI, and enjoy getting involved in both how a product works and how it looks.</p>
+            <p className="mx-auto max-w-[700px] text-base leading-[1.85] text-folio-muted sm:text-[17px]">Hey, I’m Gavin. I study computer engineering in Mumbai, build full-stack apps, and experiment with AI. I like figuring out how to make things work well and feel good to use.</p>
           </section>
           <TechStack />
           <ProjectGallery />
@@ -53,6 +55,6 @@ export default function Home() {
         </main>
         <PortfolioFooter />
       </div>
-    </PageArtwork>
+    </PageArtworkPalette>
   </div>;
 }

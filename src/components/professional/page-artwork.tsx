@@ -1,16 +1,14 @@
 "use client";
 
-import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { animatePalette, snapshotPalette } from "./artwork-palette";
+import { useContext, useEffect, useRef } from "react";
+import { PageArtworkSelection } from "./page-artwork-palette";
 import { makePageSnow } from "./page-artwork-snow";
-import { openingArtwork, type ArtworkId } from "./artwork-scenes";
+import type { ArtworkId } from "./artwork-scenes";
 import { makePageFlowers } from "./page-artwork-flowers";
 import {
   loadArtworkImage, loadContourPoints, makePageFireflies, makePagePond,
   type ArtworkViewport, type PageScene,
 } from "./page-artwork-scenes";
-
-export const PageArtworkSelection = createContext<(artwork: ArtworkId) => void>(() => {});
 
 const desktopMotion = "(min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)";
 const fadeDuration = .72;
@@ -18,28 +16,12 @@ type ActiveLayer = {
   id: ArtworkId; scene: PageScene; time: number; opacity: number;
 };
 
-export function PageArtwork({ children }: { children: ReactNode }) {
-  const [artwork, setArtwork] = useState<ArtworkId>(openingArtwork);
+export function PageArtwork() {
+  const { artwork } = useContext(PageArtworkSelection);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const flowerLayer = useRef<HTMLDivElement>(null);
-  const desired = useRef<ArtworkId>(openingArtwork);
+  const desired = useRef(artwork);
   const resume = useRef<() => void>(() => {});
-  const previousPalette = useRef<ReturnType<typeof snapshotPalette> | null>(null);
-
-  function selectArtwork(scene: ArtworkId) {
-    if (scene === artwork) return;
-    const shell = canvasRef.current?.closest<HTMLElement>(".professional-shell");
-    if (shell) previousPalette.current = snapshotPalette(shell, artwork);
-    setArtwork(scene);
-  }
-
-  useLayoutEffect(() => {
-    const previous = previousPalette.current;
-    const shell = canvasRef.current?.closest<HTMLElement>(".professional-shell");
-    previousPalette.current = null;
-    if (!previous || !shell) return;
-    return animatePalette(shell, previous);
-  }, [artwork]);
 
   useEffect(() => {
     desired.current = artwork;
@@ -240,9 +222,8 @@ export function PageArtwork({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <PageArtworkSelection.Provider value={selectArtwork}>
+  return <>
     <canvas className="folio-page-artwork" data-artwork={artwork} ref={canvasRef} aria-hidden="true" />
     <div className="folio-page-flowers" ref={flowerLayer} aria-hidden="true" />
-    {children}
-  </PageArtworkSelection.Provider>;
+  </>;
 }
