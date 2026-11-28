@@ -1,3 +1,24 @@
+@property --folio-accent-light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2457e6;
+}
+@property --folio-accent-dark {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7297ff;
+}
+@property --folio-button-tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2457e6;
+}
+@property --folio-palette-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 .professional-shell {
   --folio-art-inset: clamp(7px, 1.35vw, 12px);
   --folio-background: #ffffff;
@@ -6,7 +27,10 @@
   --folio-subtle: #898989;
   --folio-border: #e8e8e8;
   --folio-surface: #f5f5f5;
-  --folio-accent: #2457e6;
+  --folio-accent-light: #2457e6;
+  --folio-accent-dark: #7297ff;
+  --folio-button-tone: #2457e6;
+  --folio-palette-progress: 1;
   --folio-accent-ink: #ffffff;
   --folio-pattern-opacity: .16;
   --folio-contour-pond: #547e897a;
@@ -17,10 +41,6 @@
   --folio-key-base: #e2e2e2;
   --folio-key-edge: #c5c5c5;
   --folio-key-highlight: #ffffff;
-  --folio-key-cobalt-face: #2457e6;
-  --folio-key-cobalt-base: #17399b;
-  --folio-key-cobalt-edge: #1744bd;
-  --folio-key-cobalt-highlight: #789aff;
   --folio-frame-surface: #f4f4f3;
   --folio-frame-edge: #c5c5c3;
   --folio-frame-highlight: #ffffff;
@@ -45,7 +65,6 @@ html[data-professional-theme="dark"] .professional-shell {
   --folio-subtle: #737373;
   --folio-border: #232323;
   --folio-surface: #141414;
-  --folio-accent: #7297ff;
   --folio-accent-ink: #000000;
   --folio-pattern-opacity: .19;
   --folio-contour-pond: #69b5b073;
@@ -70,6 +89,22 @@ html[data-professional-theme="dark"] .professional-shell {
   --folio-print-shadow: #000000b3;
   color-scheme: dark;
 }
+:where(.professional-shell, [data-folio-palette]) {
+  --folio-accent: var(--folio-accent-light);
+  --folio-key-cobalt-face: var(--folio-button-tone);
+  --folio-key-cobalt-base: color-mix(in srgb, var(--folio-button-tone) 66%, black);
+  --folio-key-cobalt-edge: color-mix(in srgb, var(--folio-button-tone) 80%, black);
+  --folio-key-cobalt-highlight: color-mix(in srgb, var(--folio-button-tone) 62%, white);
+}
+html[data-professional-theme="dark"] :where(.professional-shell, [data-folio-palette]) {
+  --folio-accent: var(--folio-accent-dark);
+}
+[data-folio-palette] {
+  --folio-local-progress: clamp(0, (var(--folio-palette-progress) - var(--folio-palette-position)) * var(--folio-palette-scale) + .5, 1);
+  --folio-accent-light: color-mix(in oklab, var(--folio-from-light, var(--folio-origin-light)), var(--folio-target-light) calc(var(--folio-local-progress) * 100%));
+  --folio-accent-dark: color-mix(in oklab, var(--folio-from-dark, var(--folio-origin-dark)), var(--folio-target-dark) calc(var(--folio-local-progress) * 100%));
+  --folio-button-tone: color-mix(in oklab, var(--folio-from-button, var(--folio-origin-button)), var(--folio-target-button) calc(var(--folio-local-progress) * 100%));
+}
 body:has(.professional-shell) { background: #ffffff; }
 html[data-professional-theme="dark"] body:has(.professional-shell) { background: #000000; }
 /* Keep wheel, touch, and keyboard scrolling while hiding the chrome. */
@@ -78,11 +113,6 @@ html:has(.professional-shell)::-webkit-scrollbar,
 body:has(.professional-shell)::-webkit-scrollbar,
 .professional-shell *::-webkit-scrollbar { display: none; }
 /* Continuous orbital contours sit in the margins as a deliberate graphic. */
-@property --folio-contour-front {
-  syntax: "<length-percentage>";
-  inherits: false;
-  initial-value: -24px;
-}
 .folio-contour-masks { position: absolute; pointer-events: none; }
 .folio-contours {
   position: absolute;
@@ -93,16 +123,25 @@ body:has(.professional-shell)::-webkit-scrollbar,
   z-index: -1;
   pointer-events: none;
   --folio-contour-neutral: color-mix(in srgb, var(--folio-foreground) calc(var(--folio-pattern-opacity) * 100%), transparent);
-  background-color: var(--folio-contour-neutral);
+  --folio-contour-front: calc((100% + var(--folio-palette-band, 48px)) * var(--folio-palette-progress) - var(--folio-palette-band, 48px) / 2);
+  background: linear-gradient(
+    to bottom,
+    var(--folio-contour-reveal-color, var(--folio-contour-neutral)) calc(var(--folio-contour-front) - var(--folio-palette-band, 48px) / 2),
+    var(--folio-contour-source, var(--folio-contour-neutral)) calc(var(--folio-contour-front) + var(--folio-palette-band, 48px) / 2)
+  );
   mask-image: url("#folio-contour-left");
 }
 .professional-shell:has(> .folio-page-artwork[data-artwork="pond"]) {
+  --folio-accent-light: #146f73;
+  --folio-accent-dark: #78c8be;
+  --folio-button-tone: #17696d;
   --folio-contour-reveal-color: var(--folio-contour-pond);
-  --folio-contour-animation: folio-contour-pond;
 }
 .professional-shell:has(> .folio-page-artwork[data-artwork="plateau"]) {
+  --folio-accent-light: #9b463c;
+  --folio-accent-dark: #e89586;
+  --folio-button-tone: #a14238;
   --folio-contour-reveal-color: var(--folio-contour-meadow);
-  --folio-contour-animation: folio-contour-meadow;
 }
 .folio-contours[data-side="right"] {
   left: auto;
@@ -120,41 +159,16 @@ body:has(.professional-shell)::-webkit-scrollbar,
   to { stroke-dashoffset: 0; }
 }
 .professional-shell:has(> .folio-page-artwork[data-artwork="grove"]) {
+  --folio-accent-light: #885c16;
+  --folio-accent-dark: #ddbc72;
+  --folio-button-tone: #4b692f;
   --folio-contour-reveal-color: var(--folio-contour-gold);
-  --folio-contour-animation: folio-contour-glow;
 }
 .professional-shell:has(> .folio-page-artwork[data-artwork="snow"]) {
+  --folio-accent-light: #296988;
+  --folio-accent-dark: #95d0ed;
+  --folio-button-tone: #2c6c92;
   --folio-contour-reveal-color: var(--folio-contour-snow);
-  --folio-contour-animation: folio-contour-frost;
-}
-.professional-shell:has(> .folio-page-artwork:not([data-artwork="desk"])) > .folio-contours {
-  background: linear-gradient(
-    to bottom,
-    var(--folio-contour-reveal-color) calc(var(--folio-contour-front) - 24px),
-    var(--folio-contour-neutral) calc(var(--folio-contour-front) + 24px)
-  );
-  --folio-contour-front: calc(100% + 24px);
-  animation: var(--folio-contour-animation) 10s linear both;
-}
-/* Separate names restart the sweep whenever the dial changes scenes. */
-@keyframes folio-contour-pond {
-  0% { --folio-contour-front: -24px; }
-  100% { --folio-contour-front: calc(100% + 24px); }
-}
-@keyframes folio-contour-meadow {
-  0% { --folio-contour-front: -24px; }
-  100% { --folio-contour-front: calc(100% + 24px); }
-}
-@keyframes folio-contour-glow {
-  0% { --folio-contour-front: -24px; }
-  100% { --folio-contour-front: calc(100% + 24px); }
-}
-@keyframes folio-contour-frost {
-  0% { --folio-contour-front: -24px; }
-  100% { --folio-contour-front: calc(100% + 24px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .professional-shell:has(> .folio-page-artwork:not([data-artwork="desk"])) > .folio-contours { animation: none; }
 }
 .folio-page-artwork, .folio-page-flowers { display: none; }
 @media (min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -336,6 +350,10 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
 .folio-raised-control:active { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--folio-key-highlight), 0 1px 0 var(--folio-key-edge); }
 .folio-raised-control-primary { background: var(--folio-key-cobalt-face); border-color: var(--folio-key-cobalt-edge); color: #ffffff; box-shadow: inset 0 1px 0 var(--folio-key-cobalt-highlight), 0 2px 0 var(--folio-key-cobalt-base), 0 3px 0 var(--folio-key-cobalt-edge); }
 .folio-theme-toggle {
+  --folio-key-face: var(--folio-key-cobalt-face);
+  --folio-key-base: var(--folio-key-cobalt-base);
+  --folio-key-edge: var(--folio-key-cobalt-edge);
+  --folio-key-highlight: var(--folio-key-cobalt-highlight);
   display: grid;
   width: 32px;
   height: 32px;
@@ -343,12 +361,12 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   border: 1px solid var(--folio-key-edge);
   border-radius: 50%;
   background: var(--folio-key-face);
-  color: var(--folio-muted);
+  color: #ffffff;
   box-shadow: inset 0 1px 0 var(--folio-key-highlight), 0 2px 0 var(--folio-key-base), 0 3px 0 var(--folio-key-edge);
   cursor: pointer;
-  transition: transform .15s ease, box-shadow .15s ease, color .15s ease, background-color .15s ease;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.folio-theme-toggle:hover:not(:disabled) { color: var(--folio-foreground); transform: translateY(-1px); }
+.folio-theme-toggle:hover:not(:disabled) { transform: translateY(-1px); }
 .folio-theme-toggle:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--folio-key-highlight), 0 1px 0 var(--folio-key-edge); }
 .folio-theme-toggle:disabled { cursor: wait; opacity: .68; }
 /* Physical selectors and a quietly recessed information card. */
@@ -391,13 +409,13 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   --folio-key-edge: var(--folio-key-cobalt-edge);
   --folio-key-base: var(--folio-key-cobalt-base);
   --folio-key-highlight: var(--folio-key-cobalt-highlight);
-  --folio-surface: #214ccb;
+  --folio-surface: var(--folio-key-cobalt-face);
   --folio-foreground: #ffffff;
   --folio-muted: #ffffff;
-  --folio-subtle: #d4dfff;
+  --folio-subtle: color-mix(in srgb, white 86%, var(--folio-button-tone));
   --folio-accent: #ffffff;
 }
-.folio-career-tabs button[data-tone="cobalt"] .folio-career-tab-kind { color: #d4dfff; }
+.folio-career-tabs button[data-tone="cobalt"] .folio-career-tab-kind { color: var(--folio-subtle); }
 .folio-career-tabs button[data-tone="neutral"] {
   --folio-key-face: #ffffff;
   --folio-surface: #fafafa;
@@ -411,7 +429,7 @@ html[data-professional-theme="dark"] .folio-career-tabs button[data-tone="neutra
   --folio-foreground: #ffffff;
   --folio-muted: #e9e9ec;
   --folio-subtle: #b0b1b9;
-  --folio-accent: #92b0ff;
+  --folio-accent: var(--folio-accent-dark);
 }
 .folio-career-autoplay { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--folio-key-edge); border-radius: 5px; background: var(--folio-key-face); color: var(--folio-muted); box-shadow: inset 0 1px 0 var(--folio-key-highlight), 0 2px 0 var(--folio-key-base); cursor: pointer; }
 .folio-career-autoplay:active { transform: translateY(1px); box-shadow: inset 0 1px 2px var(--folio-frame-recess); }
@@ -799,28 +817,18 @@ html[data-professional-theme="dark"] .folio-keycap[data-tone="neutral"] .folio-t
   box-shadow: inset 0 1px 0 var(--folio-key-cobalt-highlight), inset 0 -2px 3px var(--folio-key-cobalt-base), 0 2px 0 var(--folio-key-cobalt-base);
 }
 
-/* Contribution keyboard: a recessed bed, raised caps, and a quiet cobalt scale. */
-.folio-github {
+/* Contribution levels keep their contrast against the neutral key bed. */
+.folio-contribution-key, .folio-contribution-swatch {
   --contribution-0: var(--folio-key-face);
   --contribution-0-base: var(--folio-key-base);
-  --contribution-1: #dbe5ff;
-  --contribution-1-base: #a2b8ea;
-  --contribution-2: #9bb8ff;
-  --contribution-2-base: #5d82da;
-  --contribution-3: #5483f5;
-  --contribution-3-base: #2c55b7;
-  --contribution-4: #2457e6;
-  --contribution-4-base: #15348e;
-}
-html[data-professional-theme="dark"] .folio-github {
-  --contribution-1: #293d6c;
-  --contribution-1-base: #182440;
-  --contribution-2: #3659a2;
-  --contribution-2-base: #203565;
-  --contribution-3: #527fe4;
-  --contribution-3-base: #2b4694;
-  --contribution-4: #8baaff;
-  --contribution-4-base: #4665bc;
+  --contribution-1: color-mix(in srgb, var(--folio-accent) 17%, var(--folio-surface));
+  --contribution-2: color-mix(in srgb, var(--folio-accent) 43%, var(--folio-surface));
+  --contribution-3: color-mix(in srgb, var(--folio-accent) 72%, var(--folio-surface));
+  --contribution-4: var(--folio-accent);
+  --contribution-1-base: color-mix(in srgb, var(--contribution-1) 76%, black);
+  --contribution-2-base: color-mix(in srgb, var(--contribution-2) 68%, black);
+  --contribution-3-base: color-mix(in srgb, var(--contribution-3) 67%, black);
+  --contribution-4-base: color-mix(in srgb, var(--contribution-4) 65%, black);
 }
 .folio-contribution-case {
   position: relative;
@@ -1011,9 +1019,9 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 .folio-space-id-bars { width: 40px; height: 12px; background: repeating-linear-gradient(90deg, #243348 0 1px, transparent 1px 3px, #243348 3px 5px, transparent 5px 6px); }
 .folio-space-invitation-copy { padding: 6px 0; }
 .folio-space-eyebrow { margin-bottom: 11px; color: var(--folio-accent); font: 9px/1.5 var(--font-geist-mono), monospace; }
-.folio-space-enter { gap: 26px; color: #fff; background: #2455e8; border-color: #3260ee; box-shadow: inset 0 1px 0 #ffffff66, inset 1px 0 0 #ffffff1a, 0 3px 0 #1739a3, 0 4px 0 #102c7e, 0 7px 12px #00000026; }
+.folio-space-enter { gap: 26px; color: #fff; background: var(--folio-key-cobalt-face); border-color: var(--folio-key-cobalt-edge); box-shadow: inset 0 1px 0 #ffffff66, inset 1px 0 0 #ffffff1a, 0 3px 0 var(--folio-key-cobalt-base), 0 4px 0 var(--folio-key-cobalt-edge), 0 7px 12px #00000026; }
 .folio-space-enter:hover { background: #2c60f2; color: #fff; }
-.folio-space-enter:active { box-shadow: inset 0 2px 4px #102c7e80, 0 1px 0 #1739a3; }
+.folio-space-enter:active { box-shadow: inset 0 2px 4px #00000040, 0 1px 0 var(--folio-key-cobalt-base); }
 .folio-footer { padding: 28px 0; border-top: 1px solid var(--folio-border); }
 .folio-footer-signoff { margin: 0 0 25px; text-align: center; color: var(--folio-muted); font-size: 15px; line-height: 1.7; letter-spacing: -.2px; }
 .folio-footer-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 20px 34px; }
