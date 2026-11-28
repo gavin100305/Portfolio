@@ -1,32 +1,96 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { createNebulaAscii } from "./nebula-ascii";
 import { openingScene } from "./artwork-scenes";
 
-const sizes = "(max-width: 750px) 100vw, 675px";
+function loadPlate(src: string) {
+  const image = new window.Image();
+  image.src = src;
+  return image.decode().then(() => image);
+}
 
 export function NebulaArtwork({ active }: { active: boolean }) {
   const scene = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const [posterReady, setPosterReady] = useState(false);
-  const [plates, setPlates] = useState(0);
-  const [visible, setVisible] = useState(false);
+  const [rendered, setRendered] = useState(false);
 
   useEffect(() => {
-    if (!scene.current) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
-    observer.observe(scene.current);
-    return () => observer.disconnect();
+    const host = scene.current, surface = canvas.current;
+    if (!host || !surface) return;
+    const root = document.documentElement;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false, disposed = false;
+    let renderer: ReturnType<typeof createNebulaAscii> = null;
+    let frame = 0, lastFrame = 0, elapsed = 0;
+
+    function sync() {
+      const play = renderer && visible && !document.hidden && !reduced.matches &&
+        root.dataset.folioIntro !== "pending" && host?.dataset.active === "true";
+      if (play && !frame) frame = requestAnimationFrame(tick);
+      if (!play && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        lastFrame = 0;
+      }
+    }
+
+    function tick(now: number) {
+      frame = 0;
+      if (!lastFrame || now - lastFrame >= 37) {
+        if (lastFrame) elapsed += Math.min(now - lastFrame, 70) / 1000;
+        lastFrame = now;
+        renderer?.draw(elapsed);
+      }
+      sync();
+    }
+
+    function resize() {
+      if (!host || !renderer || !host.clientWidth) return;
+      renderer.resize(host.clientWidth, host.clientHeight);
+      renderer.draw(elapsed);
+      setRendered(true);
+    }
+
+    const viewport = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    const size = new ResizeObserver(resize);
+    const opening = new MutationObserver(sync);
+    viewport.observe(host);
+    size.observe(host);
+    opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro"] });
+    opening.observe(host, { attributes: true, attributeFilter: ["data-active"] });
+    document.addEventListener("visibilitychange", sync);
+    reduced.addEventListener("change", sync);
+
+    void Promise.all([
+      loadPlate("/artwork/cosmic-cliffs-sky.webp"),
+      loadPlate("/artwork/cosmic-cliffs-ridge.webp"),
+    ]).then(([sky, ridge]) => {
+      if (disposed) return;
+      renderer = createNebulaAscii(surface, sky, ridge);
+      resize();
+      sync();
+    }).catch(() => {});
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      opening.disconnect();
+      viewport.disconnect();
+      size.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      reduced.removeEventListener("change", sync);
+    };
   }, []);
 
   return <div className="artwork-scenic artwork-nebula" ref={scene} data-opening-artwork
-    data-ready={posterReady} data-plates-ready={plates === 3} data-moving={active && visible}>
-    <Image className="nebula-poster" fill unoptimized preload sizes={sizes}
+    data-ready={posterReady || rendered} data-live={rendered} data-active={active}>
+    <Image className="nebula-poster" fill unoptimized preload sizes="(max-width: 750px) 100vw, 675px"
       src={openingScene.image} alt={openingScene.description} onLoad={() => setPosterReady(true)} />
-    <div className="nebula-plates" aria-hidden="true">
-      <Image className="nebula-sky" fill unoptimized sizes={sizes}
-        src="/artwork/cosmic-cliffs-sky.webp" alt="" onLoad={() => setPlates(mask => mask | 1)} />
-      <Image className="nebula-ridge" fill unoptimized sizes={sizes}
-        src="/artwork/cosmic-cliffs-ridge.webp" alt="" onLoad={() => setPlates(mask => mask | 2)} />
-    </div>
+    <canvas ref={canvas} aria-hidden="true" />
     <p className="nebula-name">Gavin Soares</p>
   </div>;
 }

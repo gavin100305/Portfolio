@@ -264,9 +264,9 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
 .artwork-layer[data-artwork-layer="entering"] { z-index: 1; }
 .artwork-scenic { position: absolute; inset: 0; background: #15201c; }
 .artwork-scenic img { object-fit: cover; }
-.artwork-nebula { overflow: hidden; container-type: inline-size; background: #10172c; }
-.artwork-nebula img { transform: scale(1.095); }
-.nebula-plates { position: absolute; inset: 0; visibility: hidden; }
+.artwork-nebula { overflow: hidden; container-type: inline-size; background: #070b15; }
+.artwork-nebula canvas { visibility: hidden; }
+.artwork-nebula[data-live="true"] canvas { visibility: visible; }
 .artwork-nebula::after {
   position: absolute;
   inset: 0;
@@ -286,21 +286,6 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   line-height: .96;
   letter-spacing: -.065em;
   text-shadow: 0 2px 20px #070c1cba;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .artwork-nebula[data-plates-ready="true"] .nebula-plates { visibility: visible; }
-  .nebula-sky { animation: nebula-sky-drift 14s ease-in-out infinite alternate; }
-  .nebula-ridge { animation: nebula-ridge-drift 14s ease-in-out infinite alternate; }
-  .artwork-nebula[data-moving="false"] .nebula-plates img,
-  html[data-folio-intro="pending"] .nebula-plates img { animation-play-state: paused; }
-}
-@keyframes nebula-sky-drift {
-  0% { transform: translate3d(0, 0, 0) scale(1.095); }
-  100% { transform: translate3d(1.6%, -1.2%, 0) scale(1.13); }
-}
-@keyframes nebula-ridge-drift {
-  0% { transform: translate3d(0, 0, 0) scale(1.095); }
-  100% { transform: translate3d(-3.8%, 1.4%, 0) scale(1.17); }
 }
 .artwork-scenic .artwork-water { visibility: hidden; }
 .artwork-scenic .artwork-water[data-ready="true"] { visibility: visible; }
