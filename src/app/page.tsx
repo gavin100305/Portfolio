@@ -3,7 +3,7 @@ import { DotMonogram } from "@/components/professional/brand";
 import { OpeningIntro } from "@/components/professional/opening-intro";
 import { PageArtwork } from "@/components/professional/page-artwork";
 import { ArtworkFrame } from "@/components/professional/artwork-frame";
-import { RetroContours } from "@/components/professional/retro-contours";
+import { PageContours } from "@/components/professional/page-contours";
 import { ThemeToggle } from "@/components/professional/theme-toggle";
 import { TechStack } from "@/components/professional/tech-stack";
 import { ProjectGallery } from "@/components/professional/project-gallery";
@@ -21,7 +21,7 @@ import "./professional.css";
 
 export default function Home() {
   return <div className="professional-shell min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
-    <RetroContours />
+    <PageContours />
     <PageArtwork>
       <ButtonSoundEffects />
       <ScrollReveals />
