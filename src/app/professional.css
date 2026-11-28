@@ -127,27 +127,23 @@ body:has(.professional-shell)::-webkit-scrollbar,
     var(--folio-contour-neutral) calc(var(--folio-contour-front) + 24px)
   );
   --folio-contour-front: calc(100% + 24px);
-  animation: var(--folio-contour-animation) 6s linear both;
+  animation: var(--folio-contour-animation) 10s linear both;
 }
 /* Separate names restart the sweep whenever the dial changes scenes. */
 @keyframes folio-contour-pond {
   0% { --folio-contour-front: -24px; }
-  65% { --folio-contour-front: 105svh; }
   100% { --folio-contour-front: calc(100% + 24px); }
 }
 @keyframes folio-contour-meadow {
   0% { --folio-contour-front: -24px; }
-  65% { --folio-contour-front: 105svh; }
   100% { --folio-contour-front: calc(100% + 24px); }
 }
 @keyframes folio-contour-glow {
   0% { --folio-contour-front: -24px; }
-  65% { --folio-contour-front: 105svh; }
   100% { --folio-contour-front: calc(100% + 24px); }
 }
 @keyframes folio-contour-frost {
   0% { --folio-contour-front: -24px; }
-  65% { --folio-contour-front: 105svh; }
   100% { --folio-contour-front: calc(100% + 24px); }
 }
 @media (prefers-reduced-motion: reduce) {
