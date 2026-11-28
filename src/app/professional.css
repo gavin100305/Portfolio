@@ -9,7 +9,10 @@
   --folio-accent: #2457e6;
   --folio-accent-ink: #ffffff;
   --folio-pattern-opacity: .16;
-  --folio-contour-gold: #9b773c73;
+  --folio-contour-pond: #547e897a;
+  --folio-contour-meadow: #a66a607a;
+  --folio-contour-gold: #9b773c7d;
+  --folio-contour-snow: #7c9bb587;
   --folio-key-face: #fafafa;
   --folio-key-base: #e2e2e2;
   --folio-key-edge: #c5c5c5;
@@ -45,7 +48,10 @@ html[data-professional-theme="dark"] .professional-shell {
   --folio-accent: #7297ff;
   --folio-accent-ink: #000000;
   --folio-pattern-opacity: .19;
-  --folio-contour-gold: #c6a36866;
+  --folio-contour-pond: #69b5b073;
+  --folio-contour-meadow: #d18b8373;
+  --folio-contour-gold: #c6a36870;
+  --folio-contour-snow: #ffffffa3;
   --folio-key-face: #222222;
   --folio-key-base: #121212;
   --folio-key-edge: #393939;
@@ -72,7 +78,7 @@ html:has(.professional-shell)::-webkit-scrollbar,
 body:has(.professional-shell)::-webkit-scrollbar,
 .professional-shell *::-webkit-scrollbar { display: none; }
 /* Continuous orbital contours sit in the margins as a deliberate graphic. */
-@property --folio-gold-front {
+@property --folio-contour-front {
   syntax: "<length-percentage>";
   inherits: false;
   initial-value: -24px;
@@ -91,30 +97,62 @@ body:has(.professional-shell)::-webkit-scrollbar,
   background-color: var(--folio-contour-neutral);
   mask: url('/textures/orbit-contours.svg') center / 100% 100% no-repeat;
 }
+.professional-shell:has(> .folio-page-artwork[data-artwork="pond"]) {
+  --folio-contour-reveal-color: var(--folio-contour-pond);
+  --folio-contour-animation: folio-contour-pond;
+}
+.professional-shell:has(> .folio-page-artwork[data-artwork="plateau"]) {
+  --folio-contour-reveal-color: var(--folio-contour-meadow);
+  --folio-contour-animation: folio-contour-meadow;
+}
 .professional-shell::after {
   left: auto;
   right: 0;
   mask-image: url('/textures/orbit-contours-lower.svg');
   transform: scaleX(-1);
 }
-.professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::before,
-.professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::after {
+.professional-shell:has(> .folio-page-artwork[data-artwork="grove"]) {
+  --folio-contour-reveal-color: var(--folio-contour-gold);
+  --folio-contour-animation: folio-contour-glow;
+}
+.professional-shell:has(> .folio-page-artwork[data-artwork="snow"]) {
+  --folio-contour-reveal-color: var(--folio-contour-snow);
+  --folio-contour-animation: folio-contour-frost;
+}
+.professional-shell:has(> .folio-page-artwork:not([data-artwork="desk"]))::before,
+.professional-shell:has(> .folio-page-artwork:not([data-artwork="desk"]))::after {
   background: linear-gradient(
     to bottom,
-    var(--folio-contour-gold) calc(var(--folio-gold-front) - 24px),
-    var(--folio-contour-neutral) calc(var(--folio-gold-front) + 24px)
+    var(--folio-contour-reveal-color) calc(var(--folio-contour-front) - 24px),
+    var(--folio-contour-neutral) calc(var(--folio-contour-front) + 24px)
   );
-  --folio-gold-front: calc(100% + 24px);
-  animation: folio-contour-sweep 6s linear both;
+  --folio-contour-front: calc(100% + 24px);
+  animation: var(--folio-contour-animation) 6s linear both;
 }
-@keyframes folio-contour-sweep {
-  0% { --folio-gold-front: -24px; }
-  65% { --folio-gold-front: 105svh; }
-  100% { --folio-gold-front: calc(100% + 24px); }
+/* Separate names restart the sweep whenever the dial changes scenes. */
+@keyframes folio-contour-pond {
+  0% { --folio-contour-front: -24px; }
+  65% { --folio-contour-front: 105svh; }
+  100% { --folio-contour-front: calc(100% + 24px); }
+}
+@keyframes folio-contour-meadow {
+  0% { --folio-contour-front: -24px; }
+  65% { --folio-contour-front: 105svh; }
+  100% { --folio-contour-front: calc(100% + 24px); }
+}
+@keyframes folio-contour-glow {
+  0% { --folio-contour-front: -24px; }
+  65% { --folio-contour-front: 105svh; }
+  100% { --folio-contour-front: calc(100% + 24px); }
+}
+@keyframes folio-contour-frost {
+  0% { --folio-contour-front: -24px; }
+  65% { --folio-contour-front: 105svh; }
+  100% { --folio-contour-front: calc(100% + 24px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::before,
-  .professional-shell:has(> .folio-page-artwork[data-artwork="grove"])::after { animation: none; }
+  .professional-shell:has(> .folio-page-artwork:not([data-artwork="desk"]))::before,
+  .professional-shell:has(> .folio-page-artwork:not([data-artwork="desk"]))::after { animation: none; }
 }
 .folio-page-artwork, .folio-page-flowers { display: none; }
 @media (min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
