@@ -81,8 +81,8 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
         luma(data[i + stride], data[i + stride + 1], data[i + stride + 2]),
         luma(data[i + stride + 4], data[i + stride + 5], data[i + stride + 6]));
       const star = peak > .51 && peak - light > .17;
-      const tone = Math.min(1, Math.max(0, (light - .047) / .86));
-      const level = Math.round(tone ** .78 * (ramp.length - 1));
+      const tone = clamp((light - .047) / .83);
+      const level = Math.round(tone ** .68 * (ramp.length - 1));
       if (!level && !star) continue;
       let atX = (x / 2 + .5) * cellWidth;
       let atY = (y / 2 + .52) * cellHeight;
@@ -95,13 +95,13 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
         atY += flight.dy * height * remaining;
         display!.globalAlpha = Math.min(1, progress * 2);
       }
-      // Open up the midtones while keeping bright clouds from losing their hue.
+      // Lift the colored midtones and leave headroom for highlights.
       const brightest = Math.max(1, r, g, b);
-      const exposure = Math.min(1.83, 224 / brightest);
-      const lift = star ? 25 + (peak - light) * 245 : 28;
-      const red = channel(r * exposure + (r - g) * .14 + lift);
+      const exposure = Math.min(2.18, 218 / brightest);
+      const lift = star ? 30 + (peak - light) * 245 : 36;
+      const red = channel(r * exposure + (r - g) * .23 + lift);
       const green = channel(g * exposure + lift);
-      const blue = channel(b * exposure + (b - g) * .19 + lift);
+      const blue = channel(b * exposure + (b - g) * .27 + lift);
       const key = (red << 10) | (green << 5) | blue;
       let ink = inks.get(key);
       if (!ink) {

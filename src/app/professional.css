@@ -270,6 +270,7 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
 .artwork-scenic { position: absolute; inset: 0; background: #15201c; }
 .artwork-scenic img { object-fit: cover; }
 .artwork-nebula { overflow: hidden; container-type: inline-size; background: #070b15; }
+.nebula-poster { filter: brightness(1.15) saturate(1.12); }
 .artwork-nebula canvas { visibility: hidden; }
 .artwork-nebula[data-live="true"] canvas { visibility: visible; }
 .artwork-nebula::after {
