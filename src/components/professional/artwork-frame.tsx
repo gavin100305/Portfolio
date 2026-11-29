@@ -6,6 +6,7 @@ import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } fro
 import { artworkOrder, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
 import { NebulaArtwork } from "./nebula-artwork";
+import { CalligraphySignature } from "./opening-intro";
 import { ScenicArtwork } from "./scenic-artwork";
 
 type Display = {
@@ -126,6 +127,7 @@ export function ArtworkFrame() {
         >
           <ScenicArtwork id={artwork} active={artwork === active} />
         </div>)}
+        <div className="folio-opening-lettering" aria-hidden="true"><CalligraphySignature /></div>
       </div>
     </div>
     <figcaption className="artwork-caption">

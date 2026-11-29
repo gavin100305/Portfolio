@@ -4,6 +4,7 @@ import { createNebulaAscii } from "./nebula-ascii";
 import { openingScene } from "./artwork-scenes";
 
 const assemblyDuration = 3900;
+const previewProgress = .15;
 
 const asciiName = ` ###                #                ####
 #                                   #
@@ -48,10 +49,11 @@ export function NebulaArtwork({ active }: { active: boolean }) {
         finishAssembly();
         renderer?.draw(elapsed);
       }
+      const introPreview = root.dataset.folioIntroPreview === "true" && assembly < previewProgress;
       const play = renderer && visible && !document.hidden && !reduced.matches && selected &&
-        root.dataset.folioIntro !== "pending";
+        (root.dataset.folioIntro !== "pending" || introPreview);
       if (play && !frame) frame = requestAnimationFrame(tick);
-      if (!play && frame) {
+      if (!play) {
         cancelAnimationFrame(frame);
         frame = 0;
         lastFrame = 0;
@@ -63,7 +65,8 @@ export function NebulaArtwork({ active }: { active: boolean }) {
       if (!lastFrame || now - lastFrame >= (assembly < 1 ? 26 : 37)) {
         const step = lastFrame ? Math.min(now - lastFrame, 70) : 0;
         if (assembly < 1) {
-          assembly = Math.min(1, assembly + step / assemblyDuration);
+          const limit = root.dataset.folioIntro === "pending" ? previewProgress : 1;
+          assembly = Math.min(limit, assembly + step / assemblyDuration);
           const nameProgress = Math.max(0, (assembly - .82) / .18);
           host!.style.setProperty("--nebula-name-progress", String(1 - (1 - nameProgress) ** 2));
           if (assembly === 1) finishAssembly();
@@ -91,7 +94,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     const opening = new MutationObserver(sync);
     viewport.observe(host);
     size.observe(host);
-    opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro"] });
+    opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro", "data-folio-intro-preview"] });
     opening.observe(host, { attributes: true, attributeFilter: ["data-active"] });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);

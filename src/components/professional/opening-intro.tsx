@@ -3,10 +3,7 @@
 import { loadWritingRecording, startWritingSound } from "@/lib/writing-sound";
 import { signaturePaths } from "./signature-paths";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-
-
-
-function CalligraphySignature() {
+export function CalligraphySignature() {
   const engravingId = useId();
   return <svg className="folio-opening-signature" viewBox="0 24 420 82" role="img" aria-label="Gavin Soares" strokeLinecap="round" strokeLinejoin="round">
     <defs>
@@ -21,6 +18,7 @@ function CalligraphySignature() {
       </filter>
     </defs>
     {signaturePaths.map((d, index) => <g key={index} filter={`url(#${engravingId})`} style={{ "--signature-delay": `${180 + index * 95}ms` } as CSSProperties}>
+      <path className="folio-signature-guide" d={d} />
       <path className="folio-signature-outline" d={d} pathLength="1" />
       <path className="folio-signature-fill" d={d} />
     </g>)}
@@ -30,13 +28,16 @@ function CalligraphySignature() {
 export function OpeningIntro() {
   const [writing, setWriting] = useState(false);
   const [written, setWritten] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const [visible, setVisible] = useState(true);
   const skip = useRef<() => void>(() => {});
 
   useEffect(() => {
     const root = document.documentElement;
     if (root.dataset.folioIntro !== "pending") return;
+    if (location.hash && location.hash !== "#home") {
+      root.dataset.folioIntro = "done";
+      return;
+    }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timers: ReturnType<typeof setTimeout>[] = [];
     let disposed = false;
@@ -61,7 +62,8 @@ export function OpeningIntro() {
       exiting = true;
       stopWritingSound();
 
-      setLeaving(true);
+      root.dataset.folioIntro = "leaving";
+      delete root.dataset.folioIntroPreview;
       try { sessionStorage.setItem("gavin:opening-seen", "1"); } catch {}
       timers.push(setTimeout(() => {
         if (disposed) return;
@@ -69,20 +71,23 @@ export function OpeningIntro() {
         window.removeEventListener("keydown", escape);
         restore();
         setVisible(false);
-      }, reduced ? 0 : 1000));
+      }, reduced ? 0 : 1550));
     }
     skip.current = finish;
     const delay = (ms: number) => new Promise<void>(resolve => { timers.push(setTimeout(resolve, ms)); });
     async function run() {
+      if (reduced) { finish(); return; }
       // Let the page fonts settle while the vector signature needs no font download.
       const [, recording] = await Promise.all([
-        Promise.race([document.fonts.ready.catch(() => {}), delay(900)]),
-        reduced ? Promise.resolve(null) : Promise.race([loadWritingRecording(), delay(900).then(() => null)]),
+        Promise.race([document.fonts.ready.catch(() => {}), delay(600)]),
+        Promise.race([loadWritingRecording(), delay(600).then(() => null)]),
       ]);
       if (disposed || exiting) return;
-      if (reduced) { finish(); return; }
       setWriting(true);
       stopWritingSound = startWritingSound(document.querySelector<SVGSVGElement>(".folio-opening-signature"), recording);
+      timers.push(setTimeout(() => {
+        if (!disposed && !exiting) root.dataset.folioIntroPreview = "true";
+      }, 1350));
       timers.push(setTimeout(() => { if (!disposed) setWritten(true); }, 4200));
       const hero = document.querySelector("[data-opening-artwork]");
       const ready = new Promise<void>(resolve => {
@@ -94,17 +99,19 @@ export function OpeningIntro() {
         observer.observe(hero, { attributes: true, attributeFilter: ["data-ready"] });
         timers.push(setTimeout(() => { observer.disconnect(); resolve(); }, 3000));
       });
-      await Promise.all([delay(4850), ready]);
+      await Promise.all([delay(4150), ready]);
       finish();
     }
     void run();
-    timers.push(setTimeout(finish, 6500));
+    timers.push(setTimeout(finish, 6250));
     const escape = (event: KeyboardEvent) => {
       if (["Escape", "Enter", " "].includes(event.key)) { event.preventDefault(); finish(); }
     };
     window.addEventListener("keydown", escape);
     return () => {
       disposed = true;
+      delete root.dataset.folioIntroPreview;
+      if (root.dataset.folioIntro === "leaving") root.dataset.folioIntro = "done";
       stopWritingSound();
       timers.forEach(clearTimeout);
       readinessObserver?.disconnect();
@@ -114,10 +121,7 @@ export function OpeningIntro() {
   }, []);
 
   if (!visible) return null;
-  return <div className="folio-opening" data-leaving={leaving} data-writing={writing} data-written={written} aria-label="Opening Gavin Soares’s portfolio" role="region" onClick={() => skip.current()}>
-    <div className="folio-opening-content">
-      <div className="folio-opening-plate"><div className="folio-opening-inset"><CalligraphySignature /></div></div>
-      <button type="button" className="folio-raised-control folio-raised-control-primary folio-opening-skip" onClick={() => skip.current()}>Skip intro <span aria-hidden="true">↗</span></button>
-    </div>
+  return <div className="folio-opening" data-writing={writing} data-written={written} aria-label="Opening Gavin Soares’s portfolio" role="region" onClick={() => skip.current()}>
+    <button type="button" className="folio-raised-control folio-raised-control-primary folio-opening-skip" onClick={() => skip.current()}>Skip intro <span aria-hidden="true">↗</span></button>
   </div>;
 }
