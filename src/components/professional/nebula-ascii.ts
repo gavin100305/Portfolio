@@ -2,6 +2,24 @@ const ramp = " .,:-+*xoO#%@";
 const ground = "#070b15";
 const channel = (value: number) => Math.max(0, Math.min(31, Math.round(value / 8)));
 const luma = (r: number, g: number, b: number) => (r * .24 + g * .63 + b * .13) / 255;
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const smooth = (value: number) => value * value * (3 - 2 * value);
+
+function buildGlyphFlights(columns: number, rows: number) {
+  return Array.from({ length: rows * columns }, (_, index) => {
+    const x = (index % columns + .5) / columns;
+    const y = (Math.floor(index / columns) + .5) / rows;
+    // Match the old desk reveal's scattered origins and staggered arrivals.
+    const noise = Math.sin(index * 127.1 + 311.7) * 43758.5453;
+    const seed = noise - Math.floor(noise);
+    const regionDelay = y > .68 ? 0 : x < .55 ? .095 : .18;
+    return {
+      delay: regionDelay + seed * .105,
+      dx: (seed - .5) * 1.1,
+      dy: (Math.sin(seed * 93) - .2) * .8,
+    };
+  });
+}
 
 export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge: HTMLImageElement) {
   const display = canvas.getContext("2d", { alpha: false });
@@ -10,6 +28,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
   if (!display || !sample) return null;
 
   let width = 0, height = 0, cellWidth = 0, cellHeight = 0;
+  let flights: ReturnType<typeof buildGlyphFlights> = [];
   const inks = new Map<number, string>();
 
   function resize(w: number, h: number) {
@@ -24,6 +43,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
     const rows = Math.max(1, Math.round(h / (w / columns * 1.35)));
     grid.width = columns * 2;
     grid.height = rows * 2;
+    flights = buildGlyphFlights(columns, rows);
     cellWidth = w / columns;
     cellHeight = h / rows;
     display!.font = `650 ${cellWidth * 1.54}px ui-monospace, Menlo, Consolas, monospace`;
@@ -32,7 +52,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
     sample!.imageSmoothingQuality = "high";
   }
 
-  function draw(elapsed: number) {
+  function draw(elapsed: number, assembly = 1) {
     if (!width || !height) return;
     const { width: sampleWidth, height: sampleHeight } = grid;
     // Smoothly reverse the flyby without jumping back to the starting frame.
@@ -64,6 +84,17 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
       const tone = Math.min(1, Math.max(0, (light - .047) / .86));
       const level = Math.round(tone ** .78 * (ramp.length - 1));
       if (!level && !star) continue;
+      let atX = (x / 2 + .5) * cellWidth;
+      let atY = (y / 2 + .52) * cellHeight;
+      if (assembly < 1) {
+        const flight = flights[(y / 2) * (sampleWidth / 2) + x / 2];
+        const progress = clamp((assembly - flight.delay) / (star ? .56 : .7));
+        if (!progress) continue;
+        const remaining = 1 - smooth(progress);
+        atX += flight.dx * width * remaining;
+        atY += flight.dy * height * remaining;
+        display!.globalAlpha = Math.min(1, progress * 2);
+      }
       // Open up the midtones while keeping bright clouds from losing their hue.
       const brightest = Math.max(1, r, g, b);
       const exposure = Math.min(1.83, 224 / brightest);
@@ -78,8 +109,9 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
         inks.set(key, ink);
       }
       display!.fillStyle = ink;
-      display!.fillText(star ? "*" : ramp[level], (x / 2 + .5) * cellWidth, (y / 2 + .52) * cellHeight);
+      display!.fillText(star ? "*" : ramp[level], atX, atY);
     }
+    display!.globalAlpha = 1;
   }
 
   return { resize, draw };

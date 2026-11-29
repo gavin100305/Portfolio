@@ -17,7 +17,7 @@ type Display = {
 export function ArtworkFrame() {
   const { artwork, selectArtwork: selectPageArtwork } = useContext(PageArtworkSelection);
   const [display, setDisplay] = useState<Display>({
-    active: artwork, outgoing: null, reveal: { sequence: 0, direction: 1 },
+    active: artwork, outgoing: null, reveal: artwork === "desk" ? null : { sequence: 0, direction: 1 },
   });
   const navigation = useRef({ sequence: 0, active: artwork });
   const stageRef = useRef<HTMLDivElement>(null);

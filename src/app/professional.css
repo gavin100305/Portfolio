@@ -292,6 +292,20 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   white-space: pre;
   text-shadow: 0 1px 5px #070c1c;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .artwork-nebula[data-assembly="pending"] {
+    --nebula-fallback-opacity: 0;
+    animation: nebula-poster-fallback 4s step-end forwards;
+  }
+  .artwork-nebula:is([data-assembly="pending"], [data-assembly="running"]) .nebula-poster {
+    opacity: var(--nebula-fallback-opacity, 0);
+  }
+  .artwork-nebula:is([data-assembly="pending"], [data-assembly="running"]) .nebula-name {
+    opacity: var(--nebula-name-progress, var(--nebula-fallback-opacity, 0));
+    translate: 0 calc((1 - var(--nebula-name-progress, var(--nebula-fallback-opacity, 0))) * 5px);
+  }
+}
+@keyframes nebula-poster-fallback { to { --nebula-fallback-opacity: 1; } }
 .artwork-scenic .artwork-water { visibility: hidden; }
 .artwork-scenic .artwork-water[data-ready="true"] { visibility: visible; }
 .artwork-interact {

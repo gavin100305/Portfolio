@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { createNebulaAscii } from "./nebula-ascii";
 import { openingScene } from "./artwork-scenes";
 
+const assemblyDuration = 3900;
+
 const asciiName = ` ###                #                ####
 #                                   #
 #      ###  #   #  ##   ####        #      ###   ###  # ##   ###   ####
@@ -20,6 +22,7 @@ function loadPlate(src: string) {
 export function NebulaArtwork({ active }: { active: boolean }) {
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [assembleOnMount] = useState(active);
   const [posterReady, setPosterReady] = useState(false);
   const [rendered, setRendered] = useState(false);
 
@@ -31,10 +34,22 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     let visible = false, disposed = false;
     let renderer: ReturnType<typeof createNebulaAscii> = null;
     let frame = 0, lastFrame = 0, elapsed = 0;
+    let assembly = assembleOnMount ? 0 : 1;
+
+    function finishAssembly() {
+      assembly = 1;
+      host!.dataset.assembly = "complete";
+      host!.style.removeProperty("--nebula-name-progress");
+    }
 
     function sync() {
-      const play = renderer && visible && !document.hidden && !reduced.matches &&
-        root.dataset.folioIntro !== "pending" && host?.dataset.active === "true";
+      const selected = host!.dataset.active === "true";
+      if (assembly < 1 && (reduced.matches || !selected)) {
+        finishAssembly();
+        renderer?.draw(elapsed);
+      }
+      const play = renderer && visible && !document.hidden && !reduced.matches && selected &&
+        root.dataset.folioIntro !== "pending";
       if (play && !frame) frame = requestAnimationFrame(tick);
       if (!play && frame) {
         cancelAnimationFrame(frame);
@@ -45,10 +60,18 @@ export function NebulaArtwork({ active }: { active: boolean }) {
 
     function tick(now: number) {
       frame = 0;
-      if (!lastFrame || now - lastFrame >= 37) {
-        if (lastFrame) elapsed += Math.min(now - lastFrame, 70) / 1000;
+      if (!lastFrame || now - lastFrame >= (assembly < 1 ? 26 : 37)) {
+        const step = lastFrame ? Math.min(now - lastFrame, 70) : 0;
+        if (assembly < 1) {
+          assembly = Math.min(1, assembly + step / assemblyDuration);
+          const nameProgress = Math.max(0, (assembly - .82) / .18);
+          host!.style.setProperty("--nebula-name-progress", String(1 - (1 - nameProgress) ** 2));
+          if (assembly === 1) finishAssembly();
+        } else {
+          elapsed += step / 1000;
+        }
         lastFrame = now;
-        renderer?.draw(elapsed);
+        renderer?.draw(elapsed, assembly);
       }
       sync();
     }
@@ -56,7 +79,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     function resize() {
       if (!host || !renderer || !host.clientWidth) return;
       renderer.resize(host.clientWidth, host.clientHeight);
-      renderer.draw(elapsed);
+      renderer.draw(elapsed, assembly);
       setRendered(true);
     }
 
@@ -72,19 +95,30 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     opening.observe(host, { attributes: true, attributeFilter: ["data-active"] });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
+    sync();
+
+    const fallback = window.setTimeout(finishAssembly, 3500);
 
     void Promise.all([
       loadPlate("/artwork/cosmic-cliffs-sky.webp"),
       loadPlate("/artwork/cosmic-cliffs-ridge.webp"),
     ]).then(([sky, ridge]) => {
       if (disposed) return;
+      clearTimeout(fallback);
       renderer = createNebulaAscii(surface, sky, ridge);
+      if (renderer && assembly < 1) host.dataset.assembly = "running";
+      if (!renderer) finishAssembly();
       resize();
       sync();
-    }).catch(() => {});
+    }).catch(() => {
+      if (disposed) return;
+      clearTimeout(fallback);
+      finishAssembly();
+    });
 
     return () => {
       disposed = true;
+      clearTimeout(fallback);
       cancelAnimationFrame(frame);
       opening.disconnect();
       viewport.disconnect();
@@ -92,10 +126,11 @@ export function NebulaArtwork({ active }: { active: boolean }) {
       document.removeEventListener("visibilitychange", sync);
       reduced.removeEventListener("change", sync);
     };
-  }, []);
+  }, [assembleOnMount]);
 
   return <div className="artwork-scenic artwork-nebula" ref={scene} data-opening-artwork
-    data-ready={posterReady || rendered} data-live={rendered} data-active={active}>
+    data-ready={posterReady || rendered} data-live={rendered} data-active={active}
+    data-assembly={assembleOnMount ? "pending" : "complete"}>
     <Image className="nebula-poster" fill unoptimized preload sizes="(max-width: 750px) 100vw, 675px"
       src={openingScene.image} alt={openingScene.description} onLoad={() => setPosterReady(true)} />
     <canvas ref={canvas} aria-hidden="true" />
