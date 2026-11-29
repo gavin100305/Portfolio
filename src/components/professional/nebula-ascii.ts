@@ -3,28 +3,20 @@ const ground = "#070b15";
 const channel = (value: number) => Math.max(0, Math.min(31, Math.round(value / 8)));
 const luma = (r: number, g: number, b: number) => (r * .24 + g * .63 + b * .13) / 255;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const smooth = (value: number) => value * value * (3 - 2 * value);
 
-function buildGlyphArrivals(columns: number, rows: number) {
-  const anchors = [[.22, .24], [.73, .29], [.43, .76], [.83, .8]];
+function buildGlyphFlights(columns: number, rows: number) {
   return Array.from({ length: rows * columns }, (_, index) => {
     const x = (index % columns + .5) / columns;
     const y = (Math.floor(index / columns) + .5) / rows;
-    let distance = Infinity;
-    let offsetX = 0, offsetY = 0;
-    for (const [anchorX, anchorY] of anchors) {
-      const dx = x - anchorX, dy = y - anchorY;
-      const radius = Math.hypot(dx, dy * .7);
-      if (radius >= distance) continue;
-      distance = radius;
-      offsetX = dx;
-      offsetY = dy;
-    }
-    const seed = (Math.imul(index + 1, 0x9e3779b1) >>> 0) / 4294967296;
-    const drift = seed - .5;
+    // Match the old desk reveal's scattered origins and staggered arrivals.
+    const noise = Math.sin(index * 127.1 + 311.7) * 43758.5453;
+    const seed = noise - Math.floor(noise);
+    const regionDelay = y > .68 ? 0 : x < .55 ? .095 : .18;
     return {
-      delay: Math.min(distance * 1.3, .38) + seed * .16,
-      dx: offsetX * .34 + drift * .12,
-      dy: offsetY * .28 + drift * .09 + (y > .53 ? .07 : -.025),
+      delay: regionDelay + seed * .105,
+      dx: (seed - .5) * 1.1,
+      dy: (Math.sin(seed * 93) - .2) * .8,
     };
   });
 }
@@ -36,7 +28,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
   if (!display || !sample) return null;
 
   let width = 0, height = 0, cellWidth = 0, cellHeight = 0;
-  let arrivals: ReturnType<typeof buildGlyphArrivals> = [];
+  let flights: ReturnType<typeof buildGlyphFlights> = [];
   const inks = new Map<number, string>();
 
   function resize(w: number, h: number) {
@@ -51,7 +43,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
     const rows = Math.max(1, Math.round(h / (w / columns * 1.35)));
     grid.width = columns * 2;
     grid.height = rows * 2;
-    arrivals = buildGlyphArrivals(columns, rows);
+    flights = buildGlyphFlights(columns, rows);
     cellWidth = w / columns;
     cellHeight = h / rows;
     display!.font = `650 ${cellWidth * 1.54}px ui-monospace, Menlo, Consolas, monospace`;
@@ -95,14 +87,13 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
       let atX = (x / 2 + .5) * cellWidth;
       let atY = (y / 2 + .52) * cellHeight;
       if (assembly < 1) {
-        const arrival = arrivals[y / 2 * (sampleWidth / 2) + x / 2];
-        const delay = star ? arrival.delay * .48 : .04 + arrival.delay;
-        const progress = clamp((assembly - delay) / .4);
+        const flight = flights[(y / 2) * (sampleWidth / 2) + x / 2];
+        const progress = clamp((assembly - flight.delay) / (star ? .56 : .7));
         if (!progress) continue;
-        const remaining = (1 - progress) ** 3;
-        atX += arrival.dx * width * remaining;
-        atY += arrival.dy * height * remaining;
-        display!.globalAlpha = 1 - (1 - progress) ** 2;
+        const remaining = 1 - smooth(progress);
+        atX += flight.dx * width * remaining;
+        atY += flight.dy * height * remaining;
+        display!.globalAlpha = Math.min(1, progress * 2);
       }
       // Open up the midtones while keeping bright clouds from losing their hue.
       const brightest = Math.max(1, r, g, b);

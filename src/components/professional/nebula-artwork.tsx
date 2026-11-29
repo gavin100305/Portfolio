@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createNebulaAscii } from "./nebula-ascii";
 import { openingScene } from "./artwork-scenes";
 
-const assemblyDuration = 1750;
+const assemblyDuration = 3900;
 
 const asciiName = ` ###                #                ####
 #                                   #
@@ -64,7 +64,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
         const step = lastFrame ? Math.min(now - lastFrame, 70) : 0;
         if (assembly < 1) {
           assembly = Math.min(1, assembly + step / assemblyDuration);
-          const nameProgress = Math.max(0, (assembly - .72) / .28);
+          const nameProgress = Math.max(0, (assembly - .82) / .18);
           host!.style.setProperty("--nebula-name-progress", String(1 - (1 - nameProgress) ** 2));
           if (assembly === 1) finishAssembly();
         } else {
