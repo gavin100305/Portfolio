@@ -1111,27 +1111,11 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 }
 
 /* The full-screen artwork contracts into its permanent homepage slot. */
-.ascii-stage-slot { position: relative; aspect-ratio: 16 / 9; }
+.ascii-frame-slot { position: relative; padding: calc(var(--folio-art-inset) + 1px); }
+.ascii-stage-slot { aspect-ratio: 16 / 9; }
+.ascii-frame-slot > .ascii-art-frame { position: absolute; inset: 0; }
+.ascii-frame-slot .ascii-stage { height: 100%; aspect-ratio: auto; }
 .folio-opening { display: none; position: fixed; inset: 0; z-index: 10000; background: var(--folio-background); }
-.folio-opening-lettering { display: none; position: absolute; z-index: 2; inset: 0; place-items: center; pointer-events: none; }
-.folio-opening-signature {
-  display: block;
-  width: min(66%, 430px);
-  height: auto;
-  overflow: visible;
-  color: #efede8;
-  --signature-edge-light: #ffffff28;
-  --signature-edge-shadow: #000c;
-}
-.folio-signature-guide { fill: none; stroke: currentColor; stroke-width: .65; opacity: .12; }
-.folio-signature-outline { fill: none; stroke: currentColor; stroke-width: .85; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
-.folio-signature-fill { fill: currentColor; opacity: 0; }
-.folio-home-page:has(> .folio-opening[data-writing="true"]) .folio-signature-outline {
-  animation: folio-signature-write 2800ms cubic-bezier(.4,0,.2,1) var(--signature-delay) both;
-}
-.folio-home-page:has(> .folio-opening[data-writing="true"]) .folio-signature-fill { animation: folio-signature-fill 850ms ease 3300ms both; }
-.folio-home-page:has(> .folio-opening[data-written="true"]) .folio-signature-fill { animation: none; opacity: 1; }
-
 .folio-opening-skip {
   display: none;
   position: fixed;
@@ -1153,50 +1137,39 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
     display: inline-flex;
     animation: folio-opening-safety 8.5s steps(1,end) forwards;
   }
-  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .ascii-art-frame .ascii-stage {
+  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .ascii-frame-slot > .ascii-art-frame {
+    --folio-opening-edge: clamp(6px, .85vw, 12px);
     position: fixed;
-    inset: 0 auto auto 0;
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-    border-radius: 0;
-    outline: 0;
+    inset: var(--folio-opening-edge) auto auto var(--folio-opening-edge);
+    width: calc(100% - var(--folio-opening-edge) * 2);
+    height: calc(100% - var(--folio-opening-edge) * 2);
     z-index: 10001;
   }
   html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .artwork-nebula canvas { object-fit: cover; }
-  html[data-folio-intro="pending"] .folio-home-page .ascii-stage { animation: folio-opening-stage-safety 8.5s steps(1,end) forwards; }
-  html[data-folio-intro="leaving"] .folio-home-page .ascii-stage {
-    animation: folio-opening-stage-land 1450ms cubic-bezier(.42,0,.2,1) both;
+  html[data-folio-intro="pending"] .folio-home-page .ascii-art-frame { animation: folio-opening-frame-safety 8.5s steps(1,end) forwards; }
+  html[data-folio-intro="leaving"] .folio-home-page .ascii-art-frame {
+    animation: folio-opening-frame-land 1450ms cubic-bezier(.42,0,.2,1) both;
   }
-  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-opening-lettering {
-    display: grid;
-    background: radial-gradient(ellipse 37% 16% at center, #070b157a, transparent);
-    transition: opacity 770ms 180ms ease, translate 950ms ease;
+  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .artwork-nebula[data-assembly="running"] .nebula-name {
+    opacity: 1;
+    translate: none;
+    clip-path: inset(0 calc((1 - var(--nebula-name-progress, 0)) * 100%) 0 0);
   }
-  html[data-folio-intro="pending"] .folio-opening-lettering { animation: folio-opening-safety 8.5s steps(1,end) forwards; }
-  html[data-folio-intro="pending"] .folio-home-page .nebula-name { animation: folio-opening-name-safety 8.5s steps(1,end) both; }
-  html[data-folio-intro="leaving"] .folio-home-page .nebula-name { animation: folio-opening-name-in 650ms .65s ease both; }
   html[data-folio-intro="leaving"] .folio-opening { opacity: 0; pointer-events: none; }
-  html[data-folio-intro="leaving"] .folio-opening-lettering { opacity: 0; translate: 0 -10px; }
   html[data-folio-intro="pending"] .folio-home-page .folio-introduction { animation-play-state: paused; }
   html[data-folio-intro="leaving"] .folio-home-page .folio-introduction { animation-delay: .64s; }
 }
 
-@keyframes folio-signature-write { 0% { opacity: 0; stroke-dashoffset: 1; } 3% { opacity: 1; } 100% { opacity: 1; stroke-dashoffset: 0; } }
-@keyframes folio-signature-fill { to { opacity: 1; } }
 @keyframes folio-opening-safety { to { visibility: hidden; pointer-events: none; } }
-@keyframes folio-opening-stage-safety { to { position: absolute; inset: 0; z-index: auto; border-radius: 3px; } }
-@keyframes folio-opening-stage-land {
+@keyframes folio-opening-frame-safety { to { position: absolute; inset: 0; width: 100%; height: 100%; z-index: auto; } }
+@keyframes folio-opening-frame-land {
   to {
     top: var(--folio-opening-top);
     left: var(--folio-opening-left);
     width: var(--folio-opening-width);
     height: var(--folio-opening-height);
-    border-radius: 3px;
   }
 }
-@keyframes folio-opening-name-safety { from { opacity: 0; } }
-@keyframes folio-opening-name-in { from { opacity: 0; } }
 
 /* The complete collection uses the same prints in a stationary grid. */
 .folio-gallery-more { display: flex; justify-content: center; margin-top: 32px; }

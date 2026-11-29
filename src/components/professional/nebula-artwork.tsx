@@ -29,7 +29,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
   useEffect(() => {
     const host = scene.current, surface = canvas.current;
     if (!host || !surface) return;
-    const slot = host.closest<HTMLElement>(".ascii-stage-slot") ?? host;
+    const slot = host.closest(".ascii-frame-slot")?.querySelector<HTMLElement>(".ascii-stage-slot") ?? host;
     const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false, disposed = false;
