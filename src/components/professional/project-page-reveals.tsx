@@ -36,7 +36,7 @@ export function ProjectPageReveals() {
         observer.unobserve(entry.target);
         const element = entry.target as HTMLElement;
         if (element.matches("li")) {
-          reveal(element, index * 110, 18, 1150, "cubic-bezier(.25,.55,.35,1)");
+          reveal(element, Math.min(index, 3) * 125, 24, 1500, "cubic-bezier(.25,.28,.32,1)");
         } else {
           reveal(element, index * 100, 24);
         }
