@@ -3,7 +3,6 @@ import { ArtworkSelectionProvider } from "@/components/professional/page-artwork
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import Script from "next/script";
 import { themeScript } from "@/components/professional/theme-setup";
 
 const manrope = localFont({ src: "./fonts/manrope-latin.woff2", variable: "--font-manrope", weight: "400 800", display: "swap" });
@@ -133,6 +132,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${manrope.variable} ${pixelify.variable} ${geistMono.variable} ${dmSans.variable} ${instrumentSerif.variable}`}>
       <head>
+        {/* Apply the saved theme and intro state while the browser parses the head. */}
+        <script id="professional-theme-setup" dangerouslySetInnerHTML={{ __html: themeScript }} />
         <meta name="google-site-verification" content="GSZWHl9hHUdTvrFxZEAA9RZzU0CgyjOAbVwzDblWvZQ" />
         <script
           type="application/ld+json"
@@ -140,7 +141,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body>
-        <Script id="professional-theme-setup" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeScript }} />
         <ReturnJourneyProvider>
           <ArtworkSelectionProvider>{children}</ArtworkSelectionProvider>
         </ReturnJourneyProvider>

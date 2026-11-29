@@ -49,7 +49,10 @@ export function OpeningIntro() {
       .filter((element): element is HTMLElement => element instanceof HTMLElement && !element.matches(".folio-opening, script, link"));
     const previousInert = siblings.map(element => element.inert);
     siblings.forEach(element => { element.inert = true; });
+    let locked = true;
     const restore = () => {
+      if (!locked) return;
+      locked = false;
       document.body.style.overflow = overflow;
       siblings.forEach((element, index) => { element.inert = previousInert[index]; });
     };
@@ -63,6 +66,7 @@ export function OpeningIntro() {
       timers.push(setTimeout(() => {
         if (disposed) return;
         root.dataset.folioIntro = "done";
+        window.removeEventListener("keydown", escape);
         restore();
         setVisible(false);
       }, reduced ? 0 : 1000));
