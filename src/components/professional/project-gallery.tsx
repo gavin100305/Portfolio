@@ -237,7 +237,7 @@ export function ProjectGallery() {
         </button>;
       })}
     </div>
-    <div className="folio-gallery-more"><Link href="/projects" className="folio-raised-control folio-raised-control-primary">Show more <span aria-hidden="true">↗</span></Link></div>
+    <div className="folio-gallery-more"><Link href="/projects" scroll={false} className="folio-raised-control folio-raised-control-primary">Show more <span aria-hidden="true">↗</span></Link></div>
     {selected && <ProjectPreview project={selected.project} origin={selected.origin} source={selected.source} onClose={() => { restoringFocus.current = true; setSelected(null); requestAnimationFrame(() => { opener.current?.focus({ preventScroll: true }); restoringFocus.current = false; }); }} />}
   </section>;
 }

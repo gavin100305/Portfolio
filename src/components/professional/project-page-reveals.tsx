@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 /** Reveal once without leaving transforms on the cards used by the preview dialog. */
 export function ProjectPageReveals() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const page = document.querySelector<HTMLElement>(".folio-projects-page");
+    if (!page) return;
+    // Reset the incoming route before the observer measures which cards are visible.
+    if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!page || motion.matches || !window.IntersectionObserver) return;
+    if (motion.matches || !window.IntersectionObserver) return;
     const animations = new Set<Animation>();
     const pending = new Set<HTMLElement>();
     const cleanups: (() => void)[] = [];

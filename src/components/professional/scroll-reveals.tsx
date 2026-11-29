@@ -12,17 +12,17 @@ export function ScrollReveals() {
     const animations = new Set<Animation>();
     const pending = new Set<HTMLElement>();
     const cleanups: (() => void)[] = [];
-    function play(element: HTMLElement, frames: Keyframe[], duration: number, delay = 0, easing = "cubic-bezier(.22,.7,.25,1)") {
+    const easing = "cubic-bezier(.22,.7,.25,1)";
+
+    function play(element: HTMLElement, frames: Keyframe[], duration: number, delay = 0) {
       const animation = element.animate(frames, { duration, delay, easing, fill: "backwards" });
       animations.add(animation);
       const cancel = () => animation.cancel();
       element.addEventListener("pointerdown", cancel, { once: true });
       element.addEventListener("keydown", cancel, { once: true });
-      if (element.matches(".folio-project-print")) element.addEventListener("focusin", cancel, { once: true });
       cleanups.push(() => {
         element.removeEventListener("pointerdown", cancel);
         element.removeEventListener("keydown", cancel);
-        element.removeEventListener("focusin", cancel);
       });
       animation.finished.then(() => animations.delete(animation)).catch(() => animations.delete(animation));
     }
@@ -67,21 +67,7 @@ export function ScrollReveals() {
           });
           continue;
         }
-        if (element.matches(".folio-project-board")) {
-          const board = element.getBoundingClientRect();
-          element.querySelectorAll<HTMLElement>(".folio-project-print").forEach((card, index) => {
-            const bounds = card.getBoundingClientRect();
-            const x = (board.left + board.width / 2 - bounds.left - bounds.width / 2) * .55;
-            const y = (board.top + board.height / 2 - bounds.top - bounds.height / 2) * .46 + 14;
-            // Animate an offset from the card's layout so its drag transform stays independent.
-            play(card, [
-              { opacity: 0, translate: `${x}px ${y}px` },
-              { opacity: 1, translate: "0px 0px" },
-            ], 1600, index * 125, "cubic-bezier(.25,.28,.32,1)");
-          });
-          continue;
-        }
-        const cards = element.querySelectorAll<HTMLElement>(".folio-album-print");
+        const cards = element.querySelectorAll<HTMLElement>(".folio-project-print, .folio-album-print");
         if (cards.length) {
           const board = element.getBoundingClientRect();
           cards.forEach((card, index) => {
