@@ -155,6 +155,7 @@ body:has(.professional-shell)::-webkit-scrollbar,
     stroke-dashoffset: 1;
     animation: folio-trace-contour 10s linear both;
   }
+  .folio-home-page .folio-contour-masks path { animation-delay: 650ms; }
   .folio-projects-page:has(> [data-folio-artwork]:not([data-folio-artwork="desk"])) .folio-contour-masks path {
     animation: none;
     stroke-dashoffset: 0;
