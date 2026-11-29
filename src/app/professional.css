@@ -1130,8 +1130,8 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 
 @media (prefers-reduced-motion: no-preference) {
   .folio-home-page {
-    --folio-intro-center: 45svh;
-    --folio-intro-width: min(max(86vw, min(100vw - 2rem, 724px)), 124svh, 1160px);
+    --folio-intro-center: 50svh;
+    --folio-intro-width: min(max(86vw, min(100vw - 2rem, 724px)), 124svh, calc((100svh - 120px) / .5625), 1160px);
     --folio-intro-bezel: calc((var(--folio-art-inset) + 1px) * 2);
     --folio-intro-height: calc((var(--folio-intro-width) - var(--folio-intro-bezel)) * .5625 + var(--folio-intro-bezel));
   }
