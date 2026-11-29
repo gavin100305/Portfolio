@@ -31,7 +31,7 @@ export default function Home() {
       <a href="#main" className="folio-skip">Skip to content</a>
       <SectionDock />
       <div className="relative mx-auto bg-transparent max-w-[800px] px-6 sm:px-8">
-        <header id="home" className="folio-home-header flex items-center justify-between">
+        <header id="home" className="flex h-20 items-center justify-between sm:h-24">
           <Link href="/" className="folio-home-mark" aria-label="Home" title="Home">
             <DotMonogram />
           </Link>
@@ -39,7 +39,7 @@ export default function Home() {
             <ThemeToggle />
           </div>
         </header>
-        <main id="main" className="folio-home-main pb-14 sm:pb-20">
+        <main id="main" className="pb-14 pt-2 sm:pb-20">
           <h1 className="sr-only">Gavin Soares | Full-Stack Developer & Software Engineer Portfolio</h1>
           <ArtworkFrame />
           <section aria-label="Introduction" className="folio-introduction mx-auto mt-7 w-full max-w-[760px] text-center sm:mt-9">

@@ -47,7 +47,7 @@ export function OpeningIntro() {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const siblings = Array.from(document.querySelector(".professional-shell")?.children ?? [])
-      .filter((element): element is HTMLElement => element instanceof HTMLElement && !element.matches(".folio-opening, script, link"));
+      .filter((element): element is HTMLElement => element instanceof HTMLElement && !element.matches(".folio-opening, .folio-opening-skip, script, link"));
     const previousInert = siblings.map(element => element.inert);
     siblings.forEach(element => { element.inert = true; });
     let locked = true;
@@ -62,6 +62,17 @@ export function OpeningIntro() {
       exiting = true;
       stopWritingSound();
 
+      const slot = document.querySelector<HTMLElement>(".ascii-stage-slot");
+      const stage = slot?.querySelector<HTMLElement>(".ascii-stage");
+      function measureFrame() {
+        if (!slot || !stage) return;
+        const { top, left, width, height } = slot.getBoundingClientRect();
+        stage.style.setProperty("--folio-opening-top", `${top}px`);
+        stage.style.setProperty("--folio-opening-left", `${left}px`);
+        stage.style.setProperty("--folio-opening-width", `${width}px`);
+        stage.style.setProperty("--folio-opening-height", `${height}px`);
+      }
+      if (!reduced) measureFrame();
       root.dataset.folioIntro = "leaving";
       delete root.dataset.folioIntroPreview;
       try { sessionStorage.setItem("gavin:opening-seen", "1"); } catch {}
@@ -84,20 +95,17 @@ export function OpeningIntro() {
       ]);
       if (disposed || exiting) return;
       setWriting(true);
+      root.dataset.folioIntroPreview = "true";
       stopWritingSound = startWritingSound(document.querySelector<SVGSVGElement>(".folio-opening-signature"), recording);
-      timers.push(setTimeout(() => {
-        if (!disposed && !exiting) root.dataset.folioIntroPreview = "true";
-      }, 1350));
       timers.push(setTimeout(() => { if (!disposed) setWritten(true); }, 4200));
       const hero = document.querySelector("[data-opening-artwork]");
       const ready = new Promise<void>(resolve => {
-        if (!hero || hero.getAttribute("data-ready") === "true") { resolve(); return; }
+        if (!hero || hero.getAttribute("data-assembly") === "complete") { resolve(); return; }
         const observer = new MutationObserver(() => {
-          if (hero.getAttribute("data-ready") === "true") { observer.disconnect(); resolve(); }
+          if (hero.getAttribute("data-assembly") === "complete") { observer.disconnect(); resolve(); }
         });
         readinessObserver = observer;
-        observer.observe(hero, { attributes: true, attributeFilter: ["data-ready"] });
-        timers.push(setTimeout(() => { observer.disconnect(); resolve(); }, 3000));
+        observer.observe(hero, { attributes: true, attributeFilter: ["data-assembly"] });
       });
       await Promise.all([delay(4150), ready]);
       finish();
@@ -121,7 +129,8 @@ export function OpeningIntro() {
   }, []);
 
   if (!visible) return null;
-  return <div className="folio-opening" data-writing={writing} data-written={written} aria-label="Opening Gavin Soares’s portfolio" role="region" onClick={() => skip.current()}>
+  return <>
+    <div className="folio-opening" data-writing={writing} data-written={written} aria-hidden="true" />
     <button type="button" className="folio-raised-control folio-raised-control-primary folio-opening-skip" onClick={() => skip.current()}>Skip intro <span aria-hidden="true">↗</span></button>
-  </div>;
+  </>;
 }

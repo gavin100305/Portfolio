@@ -109,25 +109,27 @@ export function ArtworkFrame() {
 
   return <figure className="artwork-frame">
     <div className="ascii-art-frame">
-      <div className="ascii-stage" ref={stageRef}>
-        <div
-          className="artwork-layer"
-          data-artwork-layer={layerFor("desk")}
-          hidden={layerFor("desk") === "hidden"}
-          aria-hidden={active !== "desk"}
-        >
-          <NebulaArtwork active={active === "desk"} />
+      <div className="ascii-stage-slot">
+        <div className="ascii-stage" ref={stageRef}>
+          <div
+            className="artwork-layer"
+            data-artwork-layer={layerFor("desk")}
+            hidden={layerFor("desk") === "hidden"}
+            aria-hidden={active !== "desk"}
+          >
+            <NebulaArtwork active={active === "desk"} />
+          </div>
+          {scenes.map(artwork => <div
+            key={artwork}
+            className="artwork-layer"
+            data-artwork-layer={layerFor(artwork)}
+            aria-hidden={artwork !== active}
+            inert={artwork !== active}
+          >
+            <ScenicArtwork id={artwork} active={artwork === active} />
+          </div>)}
+          <div className="folio-opening-lettering" aria-hidden="true"><CalligraphySignature /></div>
         </div>
-        {scenes.map(artwork => <div
-          key={artwork}
-          className="artwork-layer"
-          data-artwork-layer={layerFor(artwork)}
-          aria-hidden={artwork !== active}
-          inert={artwork !== active}
-        >
-          <ScenicArtwork id={artwork} active={artwork === active} />
-        </div>)}
-        <div className="folio-opening-lettering" aria-hidden="true"><CalligraphySignature /></div>
       </div>
     </div>
     <figcaption className="artwork-caption">
