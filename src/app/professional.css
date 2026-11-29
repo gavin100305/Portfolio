@@ -1121,7 +1121,7 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
   display: none;
   position: fixed;
   z-index: 10002;
-  bottom: max(24px, calc(12px + env(safe-area-inset-bottom, 0px)));
+  top: min(calc(var(--folio-intro-center) + var(--folio-intro-height) / 2 + 25px), calc(100svh - 50px - env(safe-area-inset-bottom, 0px)));
   left: 50%;
   translate: -50% 0;
   gap: 14px;
@@ -1129,6 +1129,12 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .folio-home-page {
+    --folio-intro-center: 45svh;
+    --folio-intro-width: min(max(86vw, min(100vw - 2rem, 724px)), 124svh, 1160px);
+    --folio-intro-bezel: calc((var(--folio-art-inset) + 1px) * 2);
+    --folio-intro-height: calc((var(--folio-intro-width) - var(--folio-intro-bezel)) * .5625 + var(--folio-intro-bezel));
+  }
   html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-opening {
     display: block;
     animation: folio-opening-safety 8.5s steps(1,end) forwards;
@@ -1139,11 +1145,10 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
     animation: folio-opening-safety 8.5s steps(1,end) forwards;
   }
   html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .ascii-frame-slot > .ascii-art-frame {
-    --folio-opening-edge: clamp(6px, .85vw, 12px);
     position: fixed;
-    inset: var(--folio-opening-edge) auto auto var(--folio-opening-edge);
-    width: calc(100% - var(--folio-opening-edge) * 2);
-    height: calc(100% - var(--folio-opening-edge) * 2);
+    inset: calc(var(--folio-intro-center) - var(--folio-intro-height) / 2) auto auto calc(50% - var(--folio-intro-width) / 2);
+    width: var(--folio-intro-width);
+    height: var(--folio-intro-height);
     z-index: 10001;
   }
   html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .artwork-nebula canvas { object-fit: cover; }
