@@ -19,27 +19,33 @@ export function ArtworkFrame() {
   const [display, setDisplay] = useState<Display>({
     active: artwork, outgoing: null, reveal: artwork === "desk" ? null : { sequence: 0, direction: 1 },
   });
-  const navigation = useRef({ sequence: 0, active: artwork });
+  const navigation = useRef<{ sequence: number; active: ArtworkId; outgoing: ArtworkId | null }>({
+    sequence: 0, active: artwork, outgoing: null,
+  });
   const stageRef = useRef<HTMLDivElement>(null);
 
-  function selectArtwork(id: ArtworkId) {
+  function selectArtwork(id: ArtworkId, direction: -1 | 1) {
     const pending = navigation.current;
     if (id === pending.active) return;
     const sequence = ++pending.sequence;
-    const outgoing = pending.active;
+    const incoming = stageRef.current?.querySelector<HTMLElement>('[data-artwork-layer="entering"]');
+    // During fast turns, carry forward the scene that is still most visible.
+    const visible = pending.outgoing && incoming && Number(getComputedStyle(incoming).opacity) < .5
+      ? pending.outgoing : pending.active;
+    const animate = visible !== id && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     pending.active = id;
+    pending.outgoing = animate ? visible : null;
     selectPageArtwork(id);
     playDialTick(artworkOrder.indexOf(id));
-    const fade = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setDisplay({ active: id, outgoing: fade ? outgoing : null, reveal: fade ? { sequence, direction: 1 } : null });
+    setDisplay({ active: id, outgoing: pending.outgoing, reveal: animate ? { sequence, direction } : null });
   }
 
   function step(direction: -1 | 1) {
     const index = artworkOrder.indexOf(navigation.current.active);
-    selectArtwork(artworkOrder[(index + direction + artworkOrder.length) % artworkOrder.length]);
+    selectArtwork(artworkOrder[(index + direction + artworkOrder.length) % artworkOrder.length], direction);
   }
 
-  const drag = useRef<{ x: number; index: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; previousX: number; index: number; moved: boolean } | null>(null);
   function handleArrowKey(event: KeyboardEvent) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
@@ -58,21 +64,53 @@ export function ArtworkFrame() {
   }
 
   useLayoutEffect(() => {
-    const incoming = stageRef.current?.querySelector<HTMLElement>('[data-artwork-layer="entering"]');
+    const stage = stageRef.current;
+    const incoming = stage?.querySelector<HTMLElement>('[data-artwork-layer="entering"]');
     if (!reveal || !incoming) return;
     const sequence = reveal.sequence;
-    const onComplete = () => setDisplay(current => current.reveal?.sequence === sequence
-      ? { ...current, outgoing: null, reveal: null }
-      : current);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const onComplete = () => {
+      if (navigation.current.sequence !== sequence) return;
+      navigation.current.outgoing = null;
+      setDisplay(current => current.reveal?.sequence === sequence
+        ? { ...current, outgoing: null, reveal: null }
+        : current);
+    };
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) {
       queueMicrotask(onComplete);
       return;
     }
 
     if (sequence > 0) {
-      const fade = gsap.fromTo(incoming, { opacity: 0 }, { opacity: 1, duration: .26, ease: "sine.inOut",
-        clearProps: "opacity", onComplete });
-      return () => { fade.revert(); };
+      const outgoingLayer = stage?.querySelector<HTMLElement>('[data-artwork-layer="outgoing"]');
+      const timeline = gsap.timeline({ paused: true, onComplete });
+      const transition = gsap.context(() => {
+        gsap.set(incoming, { opacity: 0, xPercent: 4.2 * reveal.direction, scale: 1.12 });
+        timeline.to(incoming, { opacity: 1, duration: .58, ease: "sine.inOut" }, .04);
+        timeline.to(incoming, { xPercent: 0, scale: 1, duration: .8, ease: "power3.out" }, 0);
+        if (outgoingLayer) timeline.to(outgoingLayer, {
+          xPercent: -2.4 * reveal.direction, scale: 1.065, duration: .72, ease: "sine.inOut",
+        }, 0);
+      });
+      const poster = incoming.querySelector("img");
+      const begin = () => { timeline.play(); };
+      const preferenceChanged = () => { if (motion.matches) onComplete(); };
+      // Keep the outgoing scene in view while a cold poster is loading.
+      const timeout = window.setTimeout(begin, 600);
+      if (!poster || poster.complete) begin();
+      else {
+        poster.addEventListener("load", begin, { once: true });
+        poster.addEventListener("error", begin, { once: true });
+      }
+      motion.addEventListener("change", preferenceChanged);
+      return () => {
+        window.clearTimeout(timeout);
+        poster?.removeEventListener("load", begin);
+        poster?.removeEventListener("error", begin);
+        motion.removeEventListener("change", preferenceChanged);
+        transition.revert();
+        timeline.kill();
+      };
     }
     const forward = reveal.direction === 1;
     const art = incoming.querySelector(".artwork-scenic");
@@ -139,14 +177,15 @@ export function ArtworkFrame() {
           onKeyDown={event => {
             if (event.key === "Home" || event.key === "End") {
               event.preventDefault();
-              selectArtwork(artworkOrder[event.key === "Home" ? 0 : artworkOrder.length - 1]);
+              const first = event.key === "Home";
+              selectArtwork(artworkOrder[first ? 0 : artworkOrder.length - 1], first ? -1 : 1);
             }
           }}
           onPointerDown={event => {
             if (!event.isPrimary || event.button !== 0) return;
             unlockDialSound();
             event.currentTarget.setPointerCapture(event.pointerId);
-            drag.current = { x: event.clientX, index: artworkOrder.indexOf(navigation.current.active), moved: false };
+            drag.current = { x: event.clientX, previousX: event.clientX, index: artworkOrder.indexOf(navigation.current.active), moved: false };
           }}
           onPointerMove={event => {
             const start = drag.current;
@@ -155,7 +194,9 @@ export function ArtworkFrame() {
             if (Math.abs(dx) > 3) start.moved = true;
             event.currentTarget.style.setProperty("--roll", `${start.index * 18 + dx}px`);
             const index = start.index + Math.round(dx / 18);
-            selectArtwork(artworkOrder[((index % artworkOrder.length) + artworkOrder.length) % artworkOrder.length]);
+            const direction = event.clientX < start.previousX ? -1 : 1;
+            start.previousX = event.clientX;
+            selectArtwork(artworkOrder[((index % artworkOrder.length) + artworkOrder.length) % artworkOrder.length], direction);
           }}
           onPointerUp={event => {
             if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
