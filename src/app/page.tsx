@@ -21,7 +21,7 @@ import "./professional.css";
 
 
 export default function Home() {
-  return <div className="professional-shell min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
+  return <div className="professional-shell folio-home-page min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
     <PageContours />
     <PageArtworkPalette>
       <PageArtwork />

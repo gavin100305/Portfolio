@@ -29,6 +29,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
   useEffect(() => {
     const host = scene.current, surface = canvas.current;
     if (!host || !surface) return;
+    const slot = host.closest(".ascii-frame-slot")?.querySelector<HTMLElement>(".ascii-stage-slot") ?? host;
     const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false, disposed = false;
@@ -48,10 +49,11 @@ export function NebulaArtwork({ active }: { active: boolean }) {
         finishAssembly();
         renderer?.draw(elapsed);
       }
+      const introPreview = root.dataset.folioIntroPreview === "true";
       const play = renderer && visible && !document.hidden && !reduced.matches && selected &&
-        root.dataset.folioIntro !== "pending";
+        (root.dataset.folioIntro !== "pending" || introPreview);
       if (play && !frame) frame = requestAnimationFrame(tick);
-      if (!play && frame) {
+      if (!play) {
         cancelAnimationFrame(frame);
         frame = 0;
         lastFrame = 0;
@@ -77,8 +79,9 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     }
 
     function resize() {
-      if (!host || !renderer || !host.clientWidth) return;
-      renderer.resize(host.clientWidth, host.clientHeight);
+      if (!renderer || !slot.clientWidth) return;
+      // Keep the same canvas raster while the full-screen stage contracts into its slot.
+      renderer.resize(slot.clientWidth, slot.clientHeight);
       renderer.draw(elapsed, assembly);
       setRendered(true);
     }
@@ -90,8 +93,8 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     const size = new ResizeObserver(resize);
     const opening = new MutationObserver(sync);
     viewport.observe(host);
-    size.observe(host);
-    opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro"] });
+    size.observe(slot);
+    opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro", "data-folio-intro-preview"] });
     opening.observe(host, { attributes: true, attributeFilter: ["data-active"] });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
