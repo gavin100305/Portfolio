@@ -150,9 +150,9 @@ body:has(.professional-shell)::-webkit-scrollbar,
   transform: scaleX(-1);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .folio-contour-masks path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-  html:not([data-folio-intro="pending"]) .folio-contour-masks path,
-  .folio-projects-page .folio-contour-masks path {
+  .folio-contour-masks path {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
     animation: folio-trace-contour 10s linear both;
   }
   .folio-projects-page:has(> [data-folio-artwork]:not([data-folio-artwork="desk"])) .folio-contour-masks path {
@@ -1116,7 +1116,7 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 .ascii-stage-slot { aspect-ratio: 16 / 9; }
 .ascii-frame-slot > .ascii-art-frame { position: absolute; inset: 0; }
 .ascii-frame-slot .ascii-stage { height: 100%; aspect-ratio: auto; }
-.folio-opening { display: none; position: fixed; inset: 0; z-index: 10000; background: var(--folio-background); }
+.folio-opening { display: none; position: fixed; inset: 0; z-index: 9999; background: var(--folio-background); }
 .folio-opening-skip {
   display: none;
   position: fixed;
@@ -1139,6 +1139,10 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
     display: block;
     animation: folio-opening-safety 8.5s steps(1,end) forwards;
     transition: opacity 1250ms cubic-bezier(.46,.08,.28,1);
+  }
+  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page > .folio-contours { z-index: 10000; }
+  html[data-folio-intro="pending"] .folio-home-page > .folio-contours {
+    animation: folio-opening-contours-safety 8.5s steps(1,end) forwards;
   }
   html[data-folio-intro="pending"] .folio-opening-skip {
     display: inline-flex;
@@ -1167,6 +1171,7 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 }
 
 @keyframes folio-opening-safety { to { visibility: hidden; pointer-events: none; } }
+@keyframes folio-opening-contours-safety { to { z-index: -1; } }
 @keyframes folio-opening-frame-safety { to { position: absolute; inset: 0; width: 100%; height: 100%; z-index: auto; } }
 @keyframes folio-opening-frame-land {
   to {
