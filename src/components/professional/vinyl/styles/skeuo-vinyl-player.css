@@ -89,6 +89,16 @@
     sk-vinyl-travel var(--sk-vinyl-flight-time) cubic-bezier(.42, 0, .26, 1) both,
     sk-vinyl-flight-lift var(--sk-vinyl-flight-time) ease-in-out both;
 }
+.sk-vinyl-flight[data-external="enter"] .sk-vinyl-disc {
+  animation: sk-vinyl-external-record var(--sk-vinyl-flight-time) ease-out both;
+}
+.sk-vinyl-flight[data-external="leave"] .sk-vinyl-disc {
+  animation: sk-vinyl-external-record var(--sk-vinyl-flight-time) ease-out reverse both;
+}
+@keyframes sk-vinyl-external-record {
+  0% { opacity: 0; }
+  55%, 100% { opacity: 1; }
+}
 @keyframes sk-vinyl-travel {
   from { transform: translate(0, 0) scale(1); }
   to {

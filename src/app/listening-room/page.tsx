@@ -5,6 +5,7 @@ import { ListeningRoom } from "@/components/professional/listening-room";
 import { PageArtworkPalette } from "@/components/professional/page-artwork-palette";
 import { PageContours } from "@/components/professional/page-contours";
 import { ThemeToggle } from "@/components/professional/theme-toggle";
+import { getSpotifyShelf } from "@/lib/spotify";
 import "../professional.css";
 import "./listening-room.css";
 
@@ -14,7 +15,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/listening-room" },
 };
 
-export default function ListeningRoomPage() {
+export default async function ListeningRoomPage() {
+  const shelf = await getSpotifyShelf();
   return <div className="professional-shell folio-listening-page min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
     <PageContours variant="grooves" />
     <PageArtworkPalette revealOnEntry>
@@ -25,7 +27,7 @@ export default function ListeningRoomPage() {
           <ThemeToggle />
         </header>
         <main>
-          <ListeningRoom />
+          <ListeningRoom shelf={shelf} />
         </main>
       </div>
     </PageArtworkPalette>

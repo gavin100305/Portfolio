@@ -94,3 +94,7 @@ html[data-professional-theme="dark"] .listening-spotify-link .listening-spotify-
 .listening-search strong { font-size: 12px; }
 .listening-search p { margin-top: 8px; color: var(--folio-muted); font-size: 12px; }
 .listening-room :is(button,input):focus-visible { outline: 2px solid var(--folio-accent); outline-offset: 2px; }
+
+.listening-search-record { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.listening-search-record img { border-radius: 4px; flex: none; }
+.listening-queue button:disabled { opacity: .4; cursor: default; }

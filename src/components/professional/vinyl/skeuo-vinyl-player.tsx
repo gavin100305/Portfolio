@@ -5,6 +5,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, t
 import { SkeuoButton } from "./skeuo-button";
 import { SkeuoIcon } from "./skeuo-icons";
 import { SkeuoSlider } from "./skeuo-slider";
+import { SpotifyEmbed, type SpotifyController, type SpotifyPlayback } from "./spotify-embed";
 import "./styles/skeuo-vinyl-player.css";
 
 export type VinylTrack = {
@@ -15,13 +16,14 @@ export type VinylTrack = {
   cover?: string;
 } & ({ src: string; spotifyId?: never } | { spotifyId: string; src?: never });
 
-export type VinylPlayerHandle = { playTrack: (id: string) => boolean };
+export type VinylPlayerHandle = { playTrack: (track: VinylTrack) => boolean };
 export type SkeuoVinylPlayerProps = {
   tracks: readonly VinylTrack[];
   label?: string;
   className?: string;
   playerRef?: Ref<VinylPlayerHandle>;
-  takeNextTrack?: () => string | undefined;
+  takeNextTrack?: () => VinylTrack | undefined;
+  hasQueuedTrack?: boolean;
 };
 type ChangePhase = "idle" | "lift" | "park" | "eject" | "insert" | "cue" | "lower";
 type RecordFlight = {
@@ -30,6 +32,7 @@ type RecordFlight = {
   to: DOMRect;
   left: number;
   top: number;
+  external?: "enter" | "leave";
 };
 const needleTravel = 340;
 const armSwing = 720;
@@ -47,7 +50,7 @@ export function SkeuoVinylPlayer({ tracks, ...props }: SkeuoVinylPlayerProps) {
   return <Turntable key={playlist} tracks={tracks} {...props} />;
 }
 
-function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, takeNextTrack }: SkeuoVinylPlayerProps) {
+function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, takeNextTrack, hasQueuedTrack }: SkeuoVinylPlayerProps) {
   const audio = useRef<HTMLAudioElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const platter = useRef<HTMLDivElement>(null);
@@ -56,7 +59,9 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   const changing = useRef(false);
   const wantsPlayback = useRef(false);
   const playRequest = useRef(0);
-  const [index, setIndex] = useState(0);
+  const spotify = useRef<SpotifyController>(null);
+  const spotifyStarted = useRef(false);
+  const [track, setTrack] = useState(tracks[0]);
   const [phase, setPhase] = useState<ChangePhase>("idle");
   const [flight, setFlight] = useState<RecordFlight>();
   const [liftProgress, setLiftProgress] = useState<number | null>(null);
@@ -65,20 +70,16 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
   const [spotifyOpen, setSpotifyOpen] = useState(false);
-  const track = tracks[index];
+  const index = tracks.findIndex(record => record.id === track.id);
   const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
   const needleDown = playing && (phase === "idle" || phase === "lower");
   const hovering = (phase === "lift" && liftProgress !== null) || (phase === "cue" && playing);
 
   useImperativeHandle(playerRef, () => ({
-    playTrack(id) {
-      const next = tracks.findIndex(record => record.id === id);
-      if (next < 0 || changing.current) return false;
-      if (next === index) {
-        if (!wantsPlayback.current && !spotifyOpen) togglePlayback();
-      } else {
-        selectTrack(next, true);
-      }
+    playTrack(next) {
+      if (changing.current) return false;
+      if (next.id !== track.id) selectTrack(next, true);
+      else if (!playing) togglePlayback();
       return true;
     },
   }));
@@ -117,7 +118,10 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   function togglePlayback() {
     if (changing.current) return;
     if (track.src === undefined) {
-      setSpotifyOpen(open => !open);
+      if (!spotifyOpen) setSpotifyOpen(true);
+      else if (playing) spotify.current?.pause();
+      else if (spotify.current) spotify.current.play();
+      else document.querySelector<HTMLIFrameElement>(".listening-spotify iframe")?.focus();
       return;
     }
     const media = audio.current;
@@ -131,48 +135,57 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     start(media);
   }
 
-  function moveRecord(slotIndex: number, incoming: boolean) {
+  function moveRecord(record: VinylTrack, incoming: boolean) {
     const machine = stage.current;
     const carrier = platter.current;
     const collection = rack.current;
-    const slot = collection?.querySelector<HTMLElement>(`[data-record="${slotIndex}"] .sk-vinyl-rack-record`);
-    if (!machine || !carrier || !collection || !slot) return;
+    if (!machine || !carrier) return;
 
-    const viewport = collection.getBoundingClientRect();
-    const slotBox = slot.getBoundingClientRect();
-    if (slotBox.left < viewport.left || slotBox.right > viewport.right) {
-      collection.scrollLeft += slotBox.left - viewport.left - (viewport.width - slotBox.width) / 2;
-    } else if (slotBox.top < viewport.top || slotBox.bottom > viewport.bottom) {
-      collection.scrollTop += slotBox.top - viewport.top - (viewport.height - slotBox.height) / 2;
+    const slotIndex = tracks.findIndex(item => item.id === record.id);
+    const slot = collection?.querySelector<HTMLElement>(`[data-record="${slotIndex}"] .sk-vinyl-rack-record`);
+    if (slot && collection) {
+      const viewport = collection.getBoundingClientRect();
+      const slotBox = slot.getBoundingClientRect();
+      if (slotBox.left < viewport.left || slotBox.right > viewport.right) {
+        collection.scrollLeft += slotBox.left - viewport.left - (viewport.width - slotBox.width) / 2;
+      } else if (slotBox.top < viewport.top || slotBox.bottom > viewport.bottom) {
+        collection.scrollTop += slotBox.top - viewport.top - (viewport.height - slotBox.height) / 2;
+      }
     }
     const bounds = machine.getBoundingClientRect();
     const deckRecord = carrier.getBoundingClientRect();
-    const rackRecord = slot.getBoundingClientRect();
+    const recordSize = Math.min(deckRecord.width * 0.34, 68);
+    const rackRecord = slot?.getBoundingClientRect() ??
+      new DOMRect(bounds.right - recordSize, deckRecord.top, recordSize, recordSize);
     const [from, to] = incoming ? [rackRecord, deckRecord] : [deckRecord, rackRecord];
     if (from.width === 0 || to.width === 0) return;
-    setFlight({ track: tracks[slotIndex], from, to, left: from.left - bounds.left, top: from.top - bounds.top });
+    setFlight({
+      track: record, from, to, left: from.left - bounds.left, top: from.top - bounds.top,
+      external: slot ? undefined : incoming ? "enter" : "leave",
+    });
   }
 
-  function selectTrack(next: number, resume = wantsPlayback.current || spotifyOpen) {
+  function selectTrack(nextTrack: VinylTrack, resume = wantsPlayback.current || playing) {
     const media = audio.current;
-    if (!media || changing.current || next === index) return;
+    if (!media || changing.current || nextTrack.id === track.id) return;
     const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     changing.current = motion;
     pending.current.length = 0;
     if (motion) {
-      setLiftProgress(wantsPlayback.current ? progress : null);
+      setLiftProgress(wantsPlayback.current || playing ? progress : null);
       setPhase("lift");
     }
 
     playRequest.current++;
     media.pause();
+    spotify.current?.pause();
+    spotifyStarted.current = false;
     setSpotifyOpen(false);
     setElapsed(0);
     setDuration(0);
     setError(false);
     // Keep the play call inside the transport gesture on browsers that require one.
     media.muted = motion;
-    const nextTrack = tracks[next];
     if (nextTrack.src) {
       media.src = nextTrack.src;
       if (resume) start(media);
@@ -184,7 +197,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     }
 
     if (!motion) {
-      setIndex(next);
+      setTrack(nextTrack);
       setSpotifyOpen(resume && Boolean(nextTrack.spotifyId));
       return;
     }
@@ -196,8 +209,8 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     const lowerAt = cueAt + armSwing;
     pending.current.push(
       setTimeout(() => setPhase("park"), parkAt),
-      setTimeout(() => { moveRecord(index, false); setPhase("eject"); }, ejectAt),
-      setTimeout(() => { moveRecord(next, true); setIndex(next); setPhase("insert"); }, insertAt),
+      setTimeout(() => { moveRecord(track, false); setPhase("eject"); }, ejectAt),
+      setTimeout(() => { moveRecord(nextTrack, true); setTrack(nextTrack); setPhase("insert"); }, insertAt),
       setTimeout(() => { setFlight(undefined); setPhase("cue"); }, cueAt),
       setTimeout(() => setPhase("lower"), lowerAt),
       setTimeout(() => {
@@ -216,19 +229,35 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   function advance(automatic = false) {
     if (changing.current) return;
     const queued = takeNextTrack?.();
-    const next = tracks.findIndex(record => record.id === queued);
-    if (next === index) {
+    if (queued?.id === track.id) {
       const media = audio.current;
       if (track.src && media) {
         media.currentTime = 0;
         if (automatic || wantsPlayback.current) start(media);
-      } else if (automatic) setSpotifyOpen(true);
+      } else if (spotify.current) {
+        spotifyStarted.current = false;
+        spotify.current.restart();
+        spotify.current.play();
+      } else setSpotifyOpen(true);
       return;
     }
-    if (next >= 0) selectTrack(next, automatic || undefined);
-    else if (index < tracks.length - 1) selectTrack(index + 1, automatic || undefined);
+    if (queued) selectTrack(queued, true);
+    else if (index >= 0 && index < tracks.length - 1) selectTrack(tracks[index + 1], automatic || undefined);
     else if (automatic) stop();
-    else selectTrack(0);
+    else selectTrack(tracks[0]);
+  }
+
+  function onSpotifyPlayback(state: SpotifyPlayback) {
+    if (changing.current) return;
+    const active = !state.isPaused && !state.isBuffering;
+    if (active) spotifyStarted.current = true;
+    setPlaying(active);
+    if (Number.isFinite(state.position)) setElapsed(state.position / 1000);
+    if (Number.isFinite(state.duration)) setDuration(state.duration / 1000);
+    if (spotifyStarted.current && !state.isBuffering && state.duration > 0 && state.position >= state.duration) {
+      spotifyStarted.current = false;
+      advance(true);
+    }
   }
 
   function onEnded() {
@@ -287,7 +316,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
                   aria-label={`Load ${record.title}`}
                   aria-pressed={slot === index}
                   aria-disabled={phase !== "idle" || slot === index}
-                  onClick={() => selectTrack(slot)}
+                  onClick={() => selectTrack(record)}
                 >
                   <span className="sk-vinyl-rack-record" aria-hidden="true">
                     {slot !== index && <RecordDisc track={record} />}
@@ -299,7 +328,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
           </div>
         )}
         {flight && (
-          <div key={phase} className="sk-vinyl-flight" aria-hidden="true" style={{
+          <div key={phase} className="sk-vinyl-flight" aria-hidden="true" data-external={flight.external} style={{
             left: flight.left,
             top: flight.top,
             width: flight.from.width,
@@ -319,15 +348,15 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
         </div>
         <div className="sk-vinyl-buttons">
           <SkeuoButton square aria-label="Previous track" disabled={tracks.length < 2 || phase !== "idle"}
-            onClick={() => selectTrack((index + tracks.length - 1) % tracks.length)}>
+            onClick={() => selectTrack(tracks[index <= 0 ? tracks.length - 1 : index - 1])}>
             <SkipIcon previous />
           </SkeuoButton>
           <SkeuoButton square variant="primary"
-            aria-label={track.spotifyId ? (spotifyOpen ? "Close Spotify player" : "Open Spotify player") : (playing ? "Pause" : "Play")}
+            aria-label={playing ? "Pause" : "Play"}
             disabled={phase !== "idle"} onClick={togglePlayback}>
-            <SkeuoIcon name={playing || spotifyOpen ? "pause" : "play"} size={22} />
+            <SkeuoIcon name={playing ? "pause" : "play"} size={22} />
           </SkeuoButton>
-          <SkeuoButton square aria-label="Next track" disabled={tracks.length < 2 || phase !== "idle"}
+          <SkeuoButton square aria-label="Next track" disabled={(!hasQueuedTrack && tracks.length < 2 && index >= 0) || phase !== "idle"}
             onClick={() => advance()}>
             <SkipIcon />
           </SkeuoButton>
@@ -342,7 +371,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
           max={duration || 1}
           step={0.1}
           value={Math.min(elapsed, duration)}
-          disabled={!duration || phase !== "idle"}
+          disabled={Boolean(track.spotifyId) || !duration || phase !== "idle"}
           onValueChange={(position) => {
             const media = audio.current;
             if (!media) return;
@@ -368,9 +397,8 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
       />
     </section>
     {track.spotifyId && <div className="listening-spotify">
-      {spotifyOpen && <iframe title={`Spotify player for ${track.title}`}
-        src={`https://open.spotify.com/embed/track/${track.spotifyId}`}
-        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />}
+      {spotifyOpen && <SpotifyEmbed key={track.spotifyId} id={track.spotifyId} title={track.title}
+        controller={spotify} onPlayback={onSpotifyPlayback} />}
       <a href={`https://open.spotify.com/track/${track.spotifyId}`} target="_blank" rel="noopener noreferrer"
         className="folio-text-link listening-spotify-link" aria-label={`Open ${track.title} in Spotify`}>
         <Image className="listening-spotify-logo-light" src="/images/spotify-logo-black.svg" alt="" width={70} height={19} />
