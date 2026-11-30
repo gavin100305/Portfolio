@@ -270,57 +270,25 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
 .artwork-layer[data-artwork-layer="entering"] { z-index: 1; }
 .artwork-scenic { position: absolute; inset: 0; background: #15201c; }
 .artwork-scenic img { object-fit: cover; }
-.artwork-nebula {
-  --opening-art-ground: #faf8f2;
-  --opening-art-name: #303e54;
-  overflow: hidden;
-  container-type: inline-size;
-  background: var(--opening-art-ground);
-}
-html[data-professional-theme="dark"] .artwork-nebula { --opening-art-ground: #070b15; --opening-art-name: #fff8f0; }
-.nebula-poster:not(.dunes-poster) { display: none; filter: brightness(1.15) saturate(1.12); }
+.artwork-dunes { overflow: hidden; background: #faf8f2; }
+html[data-professional-theme="dark"] .artwork-dunes { background: #070c21; }
 .artwork-scenic .dunes-poster { object-fit: fill; }
-html[data-professional-theme="dark"] .nebula-poster:not(.dunes-poster) { display: block; }
-html[data-professional-theme="dark"] .dunes-poster { display: none; }
-.artwork-nebula canvas { visibility: hidden; }
-html:not([data-professional-theme="dark"]) .artwork-nebula[data-artwork-theme="light"][data-live="true"] canvas,
-html[data-professional-theme="dark"] .artwork-nebula[data-artwork-theme="dark"][data-live="true"] canvas { visibility: visible; }
-html[data-professional-theme="dark"] .artwork-nebula::after {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: "";
-  background: radial-gradient(ellipse 28% 19% at 50% 13%, color-mix(in srgb, var(--opening-art-ground) 75%, transparent), transparent 100%);
-}
-.nebula-name { display: none; }
-html[data-professional-theme="dark"] .nebula-name { display: block; }
-.nebula-name {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 9%;
-  transform: translateX(-50%);
-  margin: 0;
-  color: var(--opening-art-name);
-  font: 700 clamp(2.6px, .66cqw, 4.45px)/1.02 var(--font-geist-mono), monospace;
-  letter-spacing: 0;
-  white-space: pre;
-  text-shadow: 0 1px 5px var(--opening-art-ground);
-}
+.dunes-poster[data-dune-poster="dark"] { display: none; }
+html[data-professional-theme="dark"] .dunes-poster[data-dune-poster="dark"] { display: block; }
+html[data-professional-theme="dark"] .dunes-poster[data-dune-poster="light"] { display: none; }
+.artwork-dunes canvas { visibility: hidden; }
+html:not([data-professional-theme="dark"]) .artwork-dunes[data-artwork-theme="light"][data-live="true"] canvas,
+html[data-professional-theme="dark"] .artwork-dunes[data-artwork-theme="dark"][data-live="true"] canvas { visibility: visible; }
 @media (prefers-reduced-motion: no-preference) {
-  .artwork-nebula[data-assembly="pending"] {
-    --nebula-fallback-opacity: 0;
-    animation: nebula-poster-fallback 4s step-end forwards;
+  .artwork-dunes[data-assembly="pending"] {
+    --dunes-fallback-opacity: 0;
+    animation: dunes-poster-fallback 4s step-end forwards;
   }
-  .artwork-nebula:is([data-assembly="pending"], [data-assembly="running"]) .nebula-poster {
-    opacity: var(--nebula-fallback-opacity, 0);
-  }
-  .artwork-nebula:is([data-assembly="pending"], [data-assembly="running"]) .nebula-name {
-    opacity: var(--nebula-name-progress, var(--nebula-fallback-opacity, 0));
-    translate: 0 calc((1 - var(--nebula-name-progress, var(--nebula-fallback-opacity, 0))) * 5px);
+  .artwork-dunes:is([data-assembly="pending"], [data-assembly="running"]) .dunes-poster {
+    opacity: var(--dunes-fallback-opacity, 0);
   }
 }
-@keyframes nebula-poster-fallback { to { --nebula-fallback-opacity: 1; } }
+@keyframes dunes-poster-fallback { to { --dunes-fallback-opacity: 1; } }
 .artwork-scenic .artwork-water { visibility: hidden; }
 .artwork-scenic .artwork-water[data-ready="true"] { visibility: visible; }
 .artwork-interact {
@@ -1173,15 +1141,10 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
     height: var(--folio-intro-height);
     z-index: 10001;
   }
-  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .artwork-nebula canvas { object-fit: cover; }
+  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .artwork-dunes canvas { object-fit: cover; }
   html[data-folio-intro="pending"] .folio-home-page .ascii-art-frame { animation: folio-opening-frame-safety 8.5s steps(1,end) forwards; }
   html[data-folio-intro="leaving"] .folio-home-page .ascii-art-frame {
     animation: folio-opening-frame-land 1450ms cubic-bezier(.42,0,.2,1) both;
-  }
-  html:is([data-folio-intro="pending"], [data-folio-intro="leaving"]) .folio-home-page .artwork-nebula[data-assembly="running"] .nebula-name {
-    opacity: 1;
-    translate: none;
-    clip-path: inset(0 calc((1 - var(--nebula-name-progress, 0)) * 100%) 0 0);
   }
   html[data-folio-intro="leaving"] .folio-opening { opacity: 0; pointer-events: none; }
   html[data-folio-intro="pending"] .folio-home-page .folio-introduction { animation-play-state: paused; }

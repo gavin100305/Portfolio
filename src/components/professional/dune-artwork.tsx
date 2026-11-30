@@ -1,17 +1,9 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { createDuneAssembly, createOpeningAscii } from "./nebula-ascii";
-import { lightOpeningScene, openingScene } from "./artwork-scenes";
+import { createDuneAssembly } from "./dune-assembly";
+import { darkOpeningScene, lightOpeningScene } from "./artwork-scenes";
 
 const assemblyDuration = 3900;
-
-const asciiName = ` ###                #                ####
-#                                   #
-#      ###  #   #  ##   ####        #      ###   ###  # ##   ###   ####
-# ###     # #   #   #   #   #        ###  #   #     # ##  # #   # #
-#   #  #### #   #   #   #   #           # #   #  #### #     #####  ###
-#   # #   #  # #    #   #   #           # #   # #   # #     #         #
- ###   ####   #    ###  #   #       ####   ###   #### #      ###  ####`;
 
 function loadPlate(src: string) {
   const image = new window.Image();
@@ -19,7 +11,7 @@ function loadPlate(src: string) {
   return image.decode().then(() => image);
 }
 
-export function NebulaArtwork({ active, light }: { active: boolean; light: boolean }) {
+export function DuneArtwork({ active, light }: { active: boolean; light: boolean }) {
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [assembleOnMount] = useState(active);
@@ -33,25 +25,24 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
     const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false, disposed = false;
-    let renderer: ReturnType<typeof createOpeningAscii> = null;
-    let frame = 0, lastFrame = 0, elapsed = 0;
+    let renderer: ReturnType<typeof createDuneAssembly> = null;
+    let frame = 0, lastFrame = 0;
     let assembly = assembled.current ? 1 : 0;
 
     function finishAssembly() {
       assembly = 1;
       assembled.current = true;
       host!.dataset.assembly = "complete";
-      host!.style.removeProperty("--nebula-name-progress");
     }
 
     function sync() {
       const selected = host!.dataset.active === "true";
       if (assembly < 1 && (reduced.matches || !selected)) {
         finishAssembly();
-        renderer?.draw(elapsed, assembly);
+        renderer?.draw(assembly);
       }
       const introPreview = root.dataset.folioIntroPreview === "true";
-      const play = renderer && visible && !document.hidden && !reduced.matches && selected && (!light || assembly < 1) &&
+      const play = renderer && visible && !document.hidden && !reduced.matches && selected && assembly < 1 &&
         (root.dataset.folioIntro !== "pending" || introPreview);
       if (play && !frame) frame = requestAnimationFrame(tick);
       if (!play) {
@@ -63,20 +54,12 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
 
     function tick(now: number) {
       frame = 0;
-      if (!lastFrame || now - lastFrame >= (assembly < 1 ? 26 : 37)) {
+      if (!lastFrame || now - lastFrame >= 26) {
         const step = lastFrame ? Math.min(now - lastFrame, 70) : 0;
-        if (assembly < 1) {
-          assembly = Math.min(1, assembly + step / assemblyDuration);
-          if (!light) {
-            const nameProgress = Math.max(0, (assembly - .82) / .18);
-            host!.style.setProperty("--nebula-name-progress", String(1 - (1 - nameProgress) ** 2));
-          }
-          if (assembly === 1) finishAssembly();
-        } else {
-          elapsed += step / 1000;
-        }
+        assembly = Math.min(1, assembly + step / assemblyDuration);
+        if (assembly === 1) finishAssembly();
         lastFrame = now;
-        renderer?.draw(elapsed, assembly);
+        renderer?.draw(assembly);
       }
       sync();
     }
@@ -85,7 +68,7 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
       if (!renderer || !slot.clientWidth) return;
       // Keep the same canvas raster while the full-screen stage contracts into its slot.
       renderer.resize(slot.clientWidth, slot.clientHeight);
-      renderer.draw(elapsed, assembly);
+      renderer.draw(assembly);
       setRenderedTheme(light);
     }
 
@@ -105,13 +88,11 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
 
     const fallback = window.setTimeout(finishAssembly, 3500);
 
-    const plates = light ? Promise.all([loadPlate(lightOpeningScene.image)]) : Promise.all([
-      loadPlate("/artwork/cosmic-cliffs-sky.webp"), loadPlate("/artwork/cosmic-cliffs-ridge.webp"),
-    ]);
-    void plates.then(([sky, ridge]) => {
+    const artwork = light ? lightOpeningScene : darkOpeningScene;
+    void loadPlate(artwork.image).then(image => {
       if (disposed) return;
       clearTimeout(fallback);
-      renderer = ridge ? createOpeningAscii(surface, sky, ridge) : createDuneAssembly(surface, sky);
+      renderer = createDuneAssembly(surface, image, artwork.ground);
       if (renderer && assembly < 1) host.dataset.assembly = "running";
       if (!renderer) finishAssembly();
       resize();
@@ -134,15 +115,14 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
     };
   }, [light]);
 
-  return <div className="artwork-scenic artwork-nebula" ref={scene} data-opening-artwork
+  return <div className="artwork-scenic artwork-dunes" ref={scene} data-opening-artwork
     data-live={renderedTheme === light} data-active={active}
     data-artwork-theme={light ? "light" : "dark"}
     data-assembly={assembleOnMount ? "pending" : "complete"}>
-    <Image className="nebula-poster" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
-      src={openingScene.image} alt={openingScene.description} />
-    <Image className="dunes-poster nebula-poster" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
+    <Image className="dunes-poster" data-dune-poster="dark" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
+      src={darkOpeningScene.image} alt={darkOpeningScene.description} />
+    <Image className="dunes-poster" data-dune-poster="light" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
       src={lightOpeningScene.image} alt={lightOpeningScene.description} />
     <canvas ref={canvas} aria-hidden="true" />
-    <pre className="nebula-name" role="img" aria-label="Gavin Soares">{asciiName}</pre>
   </div>;
 }

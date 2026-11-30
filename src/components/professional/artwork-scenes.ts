@@ -3,7 +3,7 @@ export const openingArtwork = artworkOrder[0];
 export type ArtworkId = (typeof artworkOrder)[number];
 export type ScenicId = Exclude<ArtworkId, "desk">;
 
-type Scene = {
+export type Scene = {
   title: string;
   description: string;
   image: string;
@@ -12,19 +12,19 @@ type Scene = {
   additionalCredits?: { creator: string; source: string }[];
 };
 
-export const openingScene: Scene = {
-  title: "Cosmic Cliffs",
-  description: "Colored ASCII characters depict stars above the copper dust ridges of the Carina Nebula, based on a James Webb Space Telescope image.",
-  image: "/artwork/cosmic-cliffs-ascii.webp",
-  creator: "NASA, ESA, CSA, and STScI",
-  source: "https://esawebb.org/images/weic2205a/",
-};
+export const darkOpeningScene = {
+  title: "Desert Dunes at Night",
+  description: "Gavin Soares above moonlit dunes and navy clouds in colored ASCII.",
+  image: "/artwork/desert-dunes-night-ascii.webp",
+  ground: "#070c21",
+} satisfies Scene & { ground: string };
 
-export const lightOpeningScene: Scene = {
+export const lightOpeningScene = {
   title: "Desert Dunes",
   description: "Gavin Soares above golden dunes and streaks of blue sky in colored ASCII.",
   image: "/artwork/desert-dunes-ascii.webp",
-};
+  ground: "#faf8f2",
+} satisfies Scene & { ground: string };
 
 export const scenicArtworks: Record<ScenicId, Scene> = {
   pond: {

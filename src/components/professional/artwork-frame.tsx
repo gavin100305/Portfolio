@@ -3,9 +3,9 @@
 import { playDialTick, unlockDialSound } from "@/lib/button-sound";
 import gsap from "gsap";
 import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { artworkOrder, lightOpeningScene, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
+import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type ArtworkId, type Scene, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
-import { NebulaArtwork } from "./nebula-artwork";
+import { DuneArtwork } from "./dune-artwork";
 import { ScenicArtwork } from "./scenic-artwork";
 
 type Display = {
@@ -61,7 +61,7 @@ export function ArtworkFrame() {
   }
 
   const { active, outgoing, reveal } = display;
-  const photo = active === "desk" ? (light ? lightOpeningScene : openingScene) : scenicArtworks[active];
+  const photo: Scene = active === "desk" ? (light ? lightOpeningScene : darkOpeningScene) : scenicArtworks[active];
   const title = photo.title;
   const scenes = [outgoing, active].filter((artwork): artwork is ScenicId =>
     !!artwork && artwork !== "desk");
@@ -163,7 +163,7 @@ export function ArtworkFrame() {
             hidden={layerFor("desk") === "hidden"}
             aria-hidden={active !== "desk"}
           >
-            <NebulaArtwork active={active === "desk"} light={light} />
+            <DuneArtwork active={active === "desk"} light={light} />
           </div>
           {scenes.map(artwork => <div
             key={artwork}
