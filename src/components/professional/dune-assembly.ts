@@ -1,3 +1,5 @@
+import { createDuneMotion } from "./dune-motion";
+
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
 
@@ -17,7 +19,7 @@ function buildGlyphFlights(columns: number, rows: number) {
   });
 }
 
-export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageElement, ground: string) {
+export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageElement, ground: string, light: boolean) {
   const display = canvas.getContext("2d", { alpha: false });
   if (!display) return null;
 
@@ -26,6 +28,7 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
   const flights = buildGlyphFlights(columns, rows);
   const sourceWidth = image.naturalWidth / columns;
   const sourceHeight = image.naturalHeight / rows;
+  const motion = createDuneMotion(image, light);
   let width = 0, height = 0;
 
   return {
@@ -38,11 +41,13 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
       canvas.height = Math.round(h * scale);
       display.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
       display.imageSmoothingQuality = "high";
+      motion.resize(canvas.width, canvas.height);
     },
-    draw(assembly: number) {
+    draw(assembly: number, time = 0) {
       if (!width || !height) return;
       if (assembly >= 1) {
         display.drawImage(image, 0, 0, width, height);
+        if (time > 0) motion.draw(display, width, height, time);
         return;
       }
 
