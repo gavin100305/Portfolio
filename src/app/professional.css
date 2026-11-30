@@ -270,8 +270,19 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
 .artwork-layer[data-artwork-layer="entering"] { z-index: 1; }
 .artwork-scenic { position: absolute; inset: 0; background: #15201c; }
 .artwork-scenic img { object-fit: cover; }
-.artwork-nebula { overflow: hidden; container-type: inline-size; background: #070b15; }
-.nebula-poster { filter: brightness(1.15) saturate(1.12); }
+.artwork-nebula {
+  --folio-nebula-ground: #f8f7f4;
+  --folio-nebula-name: #252a38;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--folio-nebula-ground);
+}
+html[data-professional-theme="dark"] .artwork-nebula {
+  --folio-nebula-ground: #070b15;
+  --folio-nebula-name: #fff8f0;
+}
+.nebula-poster { filter: invert(1) hue-rotate(180deg) saturate(1.12); }
+html[data-professional-theme="dark"] .nebula-poster { filter: brightness(1.15) saturate(1.12); }
 .artwork-nebula canvas { visibility: hidden; }
 .artwork-nebula[data-live="true"] canvas { visibility: visible; }
 .artwork-nebula::after {
@@ -279,7 +290,7 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   inset: 0;
   pointer-events: none;
   content: "";
-  background: radial-gradient(ellipse 28% 19% at 50% 13%, #070b15bf, transparent 100%);
+  background: radial-gradient(ellipse 28% 19% at 50% 13%, color-mix(in srgb, var(--folio-nebula-ground) 75%, transparent), transparent 100%);
 }
 .nebula-name {
   position: absolute;
@@ -288,11 +299,11 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
   top: 9%;
   transform: translateX(-50%);
   margin: 0;
-  color: #fff8f0;
+  color: var(--folio-nebula-name);
   font: 700 clamp(2.6px, .66cqw, 4.45px)/1.02 var(--font-geist-mono), monospace;
   letter-spacing: 0;
   white-space: pre;
-  text-shadow: 0 1px 5px #070c1c;
+  text-shadow: 0 1px 5px var(--folio-nebula-ground);
 }
 @media (prefers-reduced-motion: no-preference) {
   .artwork-nebula[data-assembly="pending"] {

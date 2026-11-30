@@ -36,6 +36,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     let renderer: ReturnType<typeof createNebulaAscii> = null;
     let frame = 0, lastFrame = 0, elapsed = 0;
     let assembly = assembleOnMount ? 0 : 1;
+    let dark = root.dataset.professionalTheme === "dark";
 
     function finishAssembly() {
       assembly = 1;
@@ -45,9 +46,13 @@ export function NebulaArtwork({ active }: { active: boolean }) {
 
     function sync() {
       const selected = host!.dataset.active === "true";
+      const wasDark = dark;
+      dark = root.dataset.professionalTheme === "dark";
       if (assembly < 1 && (reduced.matches || !selected)) {
         finishAssembly();
-        renderer?.draw(elapsed);
+        renderer?.draw(elapsed, assembly, dark);
+      } else if (wasDark !== dark) {
+        renderer?.draw(elapsed, assembly, dark);
       }
       const introPreview = root.dataset.folioIntroPreview === "true";
       const play = renderer && visible && !document.hidden && !reduced.matches && selected &&
@@ -73,7 +78,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
           elapsed += step / 1000;
         }
         lastFrame = now;
-        renderer?.draw(elapsed, assembly);
+        renderer?.draw(elapsed, assembly, dark);
       }
       sync();
     }
@@ -82,7 +87,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
       if (!renderer || !slot.clientWidth) return;
       // Keep the same canvas raster while the full-screen stage contracts into its slot.
       renderer.resize(slot.clientWidth, slot.clientHeight);
-      renderer.draw(elapsed, assembly);
+      renderer.draw(elapsed, assembly, dark);
       setRendered(true);
     }
 
@@ -94,7 +99,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     const opening = new MutationObserver(sync);
     viewport.observe(host);
     size.observe(slot);
-    opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro", "data-folio-intro-preview"] });
+    opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro", "data-folio-intro-preview", "data-professional-theme"] });
     opening.observe(host, { attributes: true, attributeFilter: ["data-active"] });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);

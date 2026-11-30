@@ -1,5 +1,4 @@
 const ramp = " .,:-+*xoO#%@";
-const ground = "#070b15";
 const channel = (value: number) => Math.max(0, Math.min(31, Math.round(value / 8)));
 const luma = (r: number, g: number, b: number) => (r * .24 + g * .63 + b * .13) / 255;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
@@ -52,7 +51,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
     sample!.imageSmoothingQuality = "high";
   }
 
-  function draw(elapsed: number, assembly = 1) {
+  function draw(elapsed: number, assembly: number, dark: boolean) {
     if (!width || !height) return;
     const { width: sampleWidth, height: sampleHeight } = grid;
     // Smoothly reverse the flyby without jumping back to the starting frame.
@@ -67,7 +66,7 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
     place(sky, 1.095 + motion * .045, motion * .021, motion * -.01);
     place(ridge, 1.095 + motion * .085, motion * -.049, motion * .014);
     const { data } = sample!.getImageData(0, 0, sampleWidth, sampleHeight);
-    display!.fillStyle = ground;
+    display!.fillStyle = dark ? "#070b15" : "#f8f7f4";
     display!.fillRect(0, 0, width, height);
     const stride = sampleWidth * 4;
     for (let y = 0; y < sampleHeight; y += 2) for (let x = 0; x < sampleWidth; x += 2) {
@@ -99,9 +98,10 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
       const brightest = Math.max(1, r, g, b);
       const exposure = Math.min(2.18, 218 / brightest);
       const lift = star ? 30 + (peak - light) * 245 : 36;
-      const red = channel(r * exposure + (r - g) * .23 + lift);
-      const green = channel(g * exposure + lift);
-      const blue = channel(b * exposure + (b - g) * .27 + lift);
+      const inkScale = dark ? 1 : star ? .49 : .7;
+      const red = channel((r * exposure + (r - g) * .23 + lift) * inkScale);
+      const green = channel((g * exposure + lift) * inkScale);
+      const blue = channel((b * exposure + (b - g) * .27 + lift) * inkScale);
       const key = (red << 10) | (green << 5) | blue;
       let ink = inks.get(key);
       if (!ink) {
