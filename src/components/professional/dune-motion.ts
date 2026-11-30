@@ -52,12 +52,13 @@ export function createDuneMotion(image: HTMLImageElement, light: boolean) {
   const mask = makeCloudMask();
   const clouds = document.createElement("canvas");
   const context = clouds.getContext("2d");
-  const grains = trails.flatMap(trail => Array.from({ length: 20 }, (_, index) => ({
+  const grains = trails.flatMap(trail => Array.from({ length: 28 }, (_, index) => ({
     trail,
     start: (index * .61803398875) % 1,
     offset: Math.sin(index * 8.67) * trail.spread,
-    speed: .74 + (index % 7) * .085,
-    size: .7 + (index % 5) * .52,
+    speed: .85 + (index % 7) * .092,
+    size: 1.2 + (index % 5) * .70,
+    color: light ? (index % 3 === 0 ? "#ad5a22" : "#fff5d6") : "#ffe7ac",
   })));
 
   return {
@@ -92,16 +93,20 @@ export function createDuneMotion(image: HTMLImageElement, light: boolean) {
       }
 
       // Short, staggered strokes follow the slope as wind lifts grains off the surface.
-      display.fillStyle = light ? "#fff2c4" : "#ffd990";
       const scale = Math.max(.68, width / 675);
-      for (const { trail, start, offset, speed, size } of grains) {
+      for (const { trail, start, offset, speed, size, color } of grains) {
         const phase = (start + time * speed / trail.duration) % 1;
-        const gust = .52 + .48 * Math.sin(time * .58 - trail.x * 13) ** 2;
+        const gust = .65 + .35 * Math.sin(time * .66 - trail.x * 13) ** 2;
         const life = Math.sin(phase * Math.PI) ** 2;
         const x = (trail.x + (trail.right - trail.x) * phase) * width;
         const y = (trail.y - trail.rise * phase + offset - Math.sin(phase * Math.PI) * .014) * height;
-        display.globalAlpha = entrance * gust * life * (light ? .42 : .46);
-        display.fillRect(x, y, size * scale, .74 * scale);
+        const opacity = entrance * gust * life * (light ? .65 : .76);
+        const length = size * scale;
+        display.fillStyle = color;
+        display.globalAlpha = opacity * .32;
+        display.fillRect(x - length, y + .32 * scale, length, .68 * scale);
+        display.globalAlpha = opacity;
+        display.fillRect(x, y, length, 1.04 * scale);
       }
       display.globalAlpha = 1;
     },
