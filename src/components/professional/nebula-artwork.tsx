@@ -48,7 +48,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
       const selected = host!.dataset.active === "true";
       if (assembly < 1 && (reduced.matches || !selected)) {
         finishAssembly();
-        renderer?.draw(elapsed, assembly, whiteOpening);
+        renderer?.draw(elapsed, assembly);
       }
       const introPreview = root.dataset.folioIntroPreview === "true";
       const play = renderer && visible && !document.hidden && !reduced.matches && selected &&
@@ -74,7 +74,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
           elapsed += step / 1000;
         }
         lastFrame = now;
-        renderer?.draw(elapsed, assembly, whiteOpening);
+        renderer?.draw(elapsed, assembly);
       }
       sync();
     }
@@ -83,7 +83,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
       if (!renderer || !slot.clientWidth) return;
       // Keep the same canvas raster while the full-screen stage contracts into its slot.
       renderer.resize(slot.clientWidth, slot.clientHeight);
-      renderer.draw(elapsed, assembly, whiteOpening);
+      renderer.draw(elapsed, assembly);
       setRendered(true);
     }
 
@@ -109,7 +109,7 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     ]).then(([sky, ridge]) => {
       if (disposed) return;
       clearTimeout(fallback);
-      renderer = createNebulaAscii(surface, sky, ridge);
+      renderer = createNebulaAscii(surface, sky, ridge, whiteOpening);
       if (renderer && assembly < 1) host.dataset.assembly = "running";
       if (!renderer) finishAssembly();
       resize();
