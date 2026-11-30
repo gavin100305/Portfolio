@@ -2,10 +2,10 @@
 
 import { playDialTick, unlockDialSound } from "@/lib/button-sound";
 import gsap from "gsap";
-import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { artworkOrder, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
+import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type ArtworkId, type Scene, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
-import { NebulaArtwork } from "./nebula-artwork";
+import { DuneArtwork } from "./dune-artwork";
 import { ScenicArtwork } from "./scenic-artwork";
 
 type Display = {
@@ -14,7 +14,15 @@ type Display = {
   reveal: { sequence: number; direction: -1 | 1 } | null;
 };
 
+function subscribeToTheme(change: () => void) {
+  const observer = new MutationObserver(change);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-professional-theme"] });
+  return () => observer.disconnect();
+}
+
 export function ArtworkFrame() {
+  const light = useSyncExternalStore(subscribeToTheme,
+    () => document.documentElement.dataset.professionalTheme !== "dark", () => false);
   const { artwork, selectArtwork: selectPageArtwork } = useContext(PageArtworkSelection);
   const [display, setDisplay] = useState<Display>({
     active: artwork, outgoing: null, reveal: artwork === "desk" ? null : { sequence: 0, direction: 1 },
@@ -53,7 +61,7 @@ export function ArtworkFrame() {
   }
 
   const { active, outgoing, reveal } = display;
-  const photo = active === "desk" ? openingScene : scenicArtworks[active];
+  const photo: Scene = active === "desk" ? (light ? lightOpeningScene : darkOpeningScene) : scenicArtworks[active];
   const title = photo.title;
   const scenes = [outgoing, active].filter((artwork): artwork is ScenicId =>
     !!artwork && artwork !== "desk");
@@ -155,7 +163,7 @@ export function ArtworkFrame() {
             hidden={layerFor("desk") === "hidden"}
             aria-hidden={active !== "desk"}
           >
-            <NebulaArtwork active={active === "desk"} />
+            <DuneArtwork active={active === "desk"} light={light} />
           </div>
           {scenes.map(artwork => <div
             key={artwork}
@@ -171,7 +179,7 @@ export function ArtworkFrame() {
     </div>
     <figcaption className="artwork-caption">
       <div className="artwork-controls" role="group" aria-label="Choose artwork" onKeyDown={handleArrowKey}>
-        <div className="artwork-dial" role="slider" tabIndex={0} aria-label="Artwork dial"
+        <div className="artwork-dial" role="slider" tabIndex={0} aria-label="Artwork dial" aria-describedby="artwork-dial-hint"
           aria-valuemin={1} aria-valuemax={artworkOrder.length}
           aria-valuenow={artworkOrder.indexOf(active) + 1} aria-valuetext={title}
           onKeyDown={event => {
@@ -215,6 +223,7 @@ export function ArtworkFrame() {
             style={{ backgroundPositionX: `0px, var(--roll, ${artworkOrder.indexOf(active) * 18}px), 0px` }} />
         </div>
         <span className="artwork-title" role="status">{title}</span>
+        <span id="artwork-dial-hint" className="artwork-dial-hint">Drag to change artwork</span>
       </div>
       {photo?.source && <div className="artwork-credit">
           Images by <a href={photo.source}>{photo.creator}</a>

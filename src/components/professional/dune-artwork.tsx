@@ -1,17 +1,9 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { createNebulaAscii } from "./nebula-ascii";
-import { openingScene } from "./artwork-scenes";
+import { createDuneAssembly } from "./dune-assembly";
+import { darkOpeningScene, lightOpeningScene } from "./artwork-scenes";
 
 const assemblyDuration = 3900;
-
-const asciiName = ` ###                #                ####
-#                                   #
-#      ###  #   #  ##   ####        #      ###   ###  # ##   ###   ####
-# ###     # #   #   #   #   #        ###  #   #     # ##  # #   # #
-#   #  #### #   #   #   #   #           # #   #  #### #     #####  ###
-#   # #   #  # #    #   #   #           # #   # #   # #     #         #
- ###   ####   #    ###  #   #       ####   ###   #### #      ###  ####`;
 
 function loadPlate(src: string) {
   const image = new window.Image();
@@ -19,12 +11,12 @@ function loadPlate(src: string) {
   return image.decode().then(() => image);
 }
 
-export function NebulaArtwork({ active }: { active: boolean }) {
+export function DuneArtwork({ active, light }: { active: boolean; light: boolean }) {
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [assembleOnMount] = useState(active);
-  const [posterReady, setPosterReady] = useState(false);
-  const [rendered, setRendered] = useState(false);
+  const assembled = useRef(!assembleOnMount);
+  const [renderedTheme, setRenderedTheme] = useState<boolean | null>(null);
 
   useEffect(() => {
     const host = scene.current, surface = canvas.current;
@@ -33,21 +25,21 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false, disposed = false;
-    let renderer: ReturnType<typeof createNebulaAscii> = null;
+    let renderer: ReturnType<typeof createDuneAssembly> = null;
     let frame = 0, lastFrame = 0, elapsed = 0;
-    let assembly = assembleOnMount ? 0 : 1;
+    let assembly = assembled.current ? 1 : 0;
 
     function finishAssembly() {
       assembly = 1;
+      assembled.current = true;
       host!.dataset.assembly = "complete";
-      host!.style.removeProperty("--nebula-name-progress");
     }
 
     function sync() {
       const selected = host!.dataset.active === "true";
       if (assembly < 1 && (reduced.matches || !selected)) {
         finishAssembly();
-        renderer?.draw(elapsed);
+        renderer?.draw(assembly);
       }
       const introPreview = root.dataset.folioIntroPreview === "true";
       const play = renderer && visible && !document.hidden && !reduced.matches && selected &&
@@ -62,28 +54,31 @@ export function NebulaArtwork({ active }: { active: boolean }) {
 
     function tick(now: number) {
       frame = 0;
-      if (!lastFrame || now - lastFrame >= (assembly < 1 ? 26 : 37)) {
+      if (!lastFrame || now - lastFrame >= (assembly < 1 ? 26 : 36)) {
         const step = lastFrame ? Math.min(now - lastFrame, 70) : 0;
         if (assembly < 1) {
           assembly = Math.min(1, assembly + step / assemblyDuration);
-          const nameProgress = Math.max(0, (assembly - .82) / .18);
-          host!.style.setProperty("--nebula-name-progress", String(1 - (1 - nameProgress) ** 2));
           if (assembly === 1) finishAssembly();
         } else {
           elapsed += step / 1000;
         }
         lastFrame = now;
-        renderer?.draw(elapsed, assembly);
+        renderer?.draw(assembly, elapsed);
       }
       sync();
+    }
+
+    function handleMotionPreference() {
+      sync();
+      if (reduced.matches && assembly === 1) renderer?.draw(assembly);
     }
 
     function resize() {
       if (!renderer || !slot.clientWidth) return;
       // Keep the same canvas raster while the full-screen stage contracts into its slot.
       renderer.resize(slot.clientWidth, slot.clientHeight);
-      renderer.draw(elapsed, assembly);
-      setRendered(true);
+      renderer.draw(assembly, reduced.matches ? 0 : elapsed);
+      setRenderedTheme(light);
     }
 
     const viewport = new IntersectionObserver(([entry]) => {
@@ -97,18 +92,16 @@ export function NebulaArtwork({ active }: { active: boolean }) {
     opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro", "data-folio-intro-preview"] });
     opening.observe(host, { attributes: true, attributeFilter: ["data-active"] });
     document.addEventListener("visibilitychange", sync);
-    reduced.addEventListener("change", sync);
+    reduced.addEventListener("change", handleMotionPreference);
     sync();
 
     const fallback = window.setTimeout(finishAssembly, 3500);
 
-    void Promise.all([
-      loadPlate("/artwork/cosmic-cliffs-sky.webp"),
-      loadPlate("/artwork/cosmic-cliffs-ridge.webp"),
-    ]).then(([sky, ridge]) => {
+    const artwork = light ? lightOpeningScene : darkOpeningScene;
+    void loadPlate(artwork.image).then(image => {
       if (disposed) return;
       clearTimeout(fallback);
-      renderer = createNebulaAscii(surface, sky, ridge);
+      renderer = createDuneAssembly(surface, image, artwork.ground, light);
       if (renderer && assembly < 1) host.dataset.assembly = "running";
       if (!renderer) finishAssembly();
       resize();
@@ -127,16 +120,18 @@ export function NebulaArtwork({ active }: { active: boolean }) {
       viewport.disconnect();
       size.disconnect();
       document.removeEventListener("visibilitychange", sync);
-      reduced.removeEventListener("change", sync);
+      reduced.removeEventListener("change", handleMotionPreference);
     };
-  }, [assembleOnMount]);
+  }, [light]);
 
-  return <div className="artwork-scenic artwork-nebula" ref={scene} data-opening-artwork
-    data-ready={posterReady || rendered} data-live={rendered} data-active={active}
+  return <div className="artwork-scenic artwork-dunes" ref={scene} data-opening-artwork
+    data-live={renderedTheme === light} data-active={active}
+    data-artwork-theme={light ? "light" : "dark"}
     data-assembly={assembleOnMount ? "pending" : "complete"}>
-    <Image className="nebula-poster" fill unoptimized preload sizes="(max-width: 750px) 100vw, 675px"
-      src={openingScene.image} alt={openingScene.description} onLoad={() => setPosterReady(true)} />
+    <Image className="dunes-poster" data-dune-poster="dark" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
+      src={darkOpeningScene.image} alt={darkOpeningScene.description} />
+    <Image className="dunes-poster" data-dune-poster="light" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
+      src={lightOpeningScene.image} alt={lightOpeningScene.description} />
     <canvas ref={canvas} aria-hidden="true" />
-    <pre className="nebula-name" role="img" aria-label="Gavin Soares">{asciiName}</pre>
   </div>;
 }
