@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonSoundEffects } from "@/components/professional/button-sound-effects";
 import { ListeningRoom } from "@/components/professional/listening-room";
+import { PageArtworkPalette } from "@/components/professional/page-artwork-palette";
+import { PageContours } from "@/components/professional/page-contours";
 import { ThemeToggle } from "@/components/professional/theme-toggle";
 import "../professional.css";
 import "./listening-room.css";
@@ -13,16 +15,19 @@ export const metadata: Metadata = {
 };
 
 export default function ListeningRoomPage() {
-  return <div className="professional-shell min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
-    <ButtonSoundEffects />
-    <div className="mx-auto max-w-[800px] px-5 pb-16 sm:px-8">
-      <header className="flex h-20 items-center justify-between sm:h-24">
-        <Link href="/#folio-footer" className="folio-raised-control">← Back to portfolio</Link>
-        <ThemeToggle />
-      </header>
-      <main>
-        <ListeningRoom />
-      </main>
-    </div>
+  return <div className="professional-shell folio-listening-page min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
+    <PageContours />
+    <PageArtworkPalette revealOnEntry>
+      <ButtonSoundEffects />
+      <div className="relative mx-auto max-w-[800px] px-5 pb-16 sm:px-8">
+        <header className="flex h-20 items-center justify-between sm:h-24">
+          <Link href="/#folio-footer" className="folio-raised-control folio-raised-control-primary">← Back to portfolio</Link>
+          <ThemeToggle />
+        </header>
+        <main>
+          <ListeningRoom />
+        </main>
+      </div>
+    </PageArtworkPalette>
   </div>;
 }
