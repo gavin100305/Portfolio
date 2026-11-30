@@ -53,7 +53,7 @@ export default function Home() {
           <ContactSection />
           <SpaceInvitation />
         </main>
-        <PortfolioFooter />
+        <PortfolioFooter showListeningRoom />
       </div>
     </PageArtworkPalette>
   </div>;
