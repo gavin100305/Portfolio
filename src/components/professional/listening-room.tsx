@@ -4,11 +4,14 @@ import { useRef, useState } from "react";
 import { SkeuoVinylPlayer, type VinylPlayerHandle, type VinylTrack } from "./vinyl/skeuo-vinyl-player";
 
 const records = [
-  { id: "quiet-orbit", title: "Quiet Orbit", artist: "Gavin Soares", src: "/audio/quiet-orbit.m4a", labelColor: "#526fbd" },
-  { id: "pink-white", title: "Pink + White", artist: "Frank Ocean", spotifyId: "3xKsf9qdS1CyvXSMEid6g8", labelColor: "#a65c72" },
-  { id: "show-me-how", title: "Show Me How", artist: "Men I Trust", spotifyId: "01TyFEZu6mHbffsVfxgrFn", labelColor: "#577d9c" },
-  { id: "borderline", title: "Borderline", artist: "Tame Impala", spotifyId: "5hM5arv9KDbCHS0k9uqwjr", labelColor: "#a6763c" },
-  { id: "time-moves-slow", title: "Time Moves Slow", artist: "BADBADNOTGOOD & Samuel T. Herring", spotifyId: "7mdIZBXnLBRjicqazeQopy", labelColor: "#705c9e" },
+  { id: "pink-white", title: "Pink + White", artist: "Frank Ocean", spotifyId: "3xKsf9qdS1CyvXSMEid6g8",
+    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02c5649add07ed3720be9d5526", labelColor: "#a65c72" },
+  { id: "show-me-how", title: "Show Me How", artist: "Men I Trust", spotifyId: "01TyFEZu6mHbffsVfxgrFn",
+    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0240faefaf8ebe0e1564c60faa", labelColor: "#577d9c" },
+  { id: "borderline", title: "Borderline", artist: "Tame Impala", spotifyId: "5hM5arv9KDbCHS0k9uqwjr",
+    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0258267bd34420a00d5cf83a49", labelColor: "#a6763c" },
+  { id: "time-moves-slow", title: "Time Moves Slow", artist: "BADBADNOTGOOD & Samuel T. Herring", spotifyId: "7mdIZBXnLBRjicqazeQopy",
+    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e024c25615869ca1047f9b01c6e", labelColor: "#705c9e" },
 ] as const satisfies readonly VinylTrack[];
 
 type Track = (typeof records)[number];

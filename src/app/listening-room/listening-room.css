@@ -1,3 +1,4 @@
+.folio-listening-page > .folio-contours { width: clamp(64px, calc((100vw - 700px) / 2), 460px); }
 .listening-heading, .listening-search-heading {
   display: flex;
   align-items: center;
@@ -62,6 +63,11 @@ html[data-professional-theme="dark"] .listening-room .sk-vinyl-player { --sk-vin
 .listening-spotify { display: grid; gap: 8px; padding-top: 14px; font-size: 12px; }
 .listening-spotify iframe { border: 0; border-radius: 12px; width: 100%; height: 152px; }
 .listening-spotify a { width: fit-content; color: var(--folio-accent); }
+.listening-spotify-link { gap: 8px; min-height: 25px; }
+.listening-spotify-link img { width: 70px; height: auto; }
+.listening-spotify-link .listening-spotify-logo-dark,
+html[data-professional-theme="dark"] .listening-spotify-link .listening-spotify-logo-light { display: none; }
+html[data-professional-theme="dark"] .listening-spotify-link .listening-spotify-logo-dark { display: block; }
 .listening-queue-controls { display: flex; justify-content: flex-end; margin-top: 16px; }
 .listening-search-heading { margin-bottom: 10px; }
 .listening-search h2 { font-size: 14px; font-weight: 600; }

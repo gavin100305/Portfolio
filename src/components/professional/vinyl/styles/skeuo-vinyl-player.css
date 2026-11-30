@@ -142,6 +142,9 @@
   box-shadow: 0 0 0 2px #131518, 0 1px 0 2px #c4c9d145,
     inset 0 2px 4px #11131770, inset 0 -1px #fff7;
 }
+.sk-vinyl-center[data-cover] { inline-size: 37%; padding: 0; }
+.sk-vinyl-cover { display: block; inline-size: 70%; block-size: auto; border-radius: clamp(1px, .7cqw, 4px); }
+.sk-vinyl-player[data-needle="down"] .sk-vinyl-disc-carrier .sk-vinyl-disc:has(.sk-vinyl-cover) { animation: none; }
 
 .sk-vinyl-spindle {
   position: absolute;

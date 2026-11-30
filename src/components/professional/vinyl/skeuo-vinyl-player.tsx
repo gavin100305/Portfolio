@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from "react";
 import { SkeuoButton } from "./skeuo-button";
 import { SkeuoIcon } from "./skeuo-icons";
@@ -11,6 +12,7 @@ export type VinylTrack = {
   title: string;
   artist?: string;
   labelColor?: string;
+  cover?: string;
 } & ({ src: string; spotifyId?: never } | { spotifyId: string; src?: never });
 
 export type VinylPlayerHandle = { playTrack: (id: string) => boolean };
@@ -256,7 +258,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
             <div className="sk-vinyl-disc-carrier" ref={platter} key={track.id}>
               <RecordDisc track={track} />
             </div>
-            <span className="sk-vinyl-spindle" />
+            {!track.cover && <span className="sk-vinyl-spindle" />}
           </div>
           <span className="sk-vinyl-arm-rest" />
           <div className="sk-vinyl-pivot">
@@ -365,11 +367,16 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
         onEnded={onEnded}
       />
     </section>
-    {spotifyOpen && track.spotifyId && <div className="listening-spotify">
-      <iframe title={`Spotify player for ${track.title}`}
+    {track.spotifyId && <div className="listening-spotify">
+      {spotifyOpen && <iframe title={`Spotify player for ${track.title}`}
         src={`https://open.spotify.com/embed/track/${track.spotifyId}`}
-        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />
-      <a href={`https://open.spotify.com/track/${track.spotifyId}`} target="_blank" rel="noopener noreferrer" className="folio-text-link">Open in Spotify ↗</a>
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />}
+      <a href={`https://open.spotify.com/track/${track.spotifyId}`} target="_blank" rel="noopener noreferrer"
+        className="folio-text-link listening-spotify-link" aria-label={`Open ${track.title} in Spotify`}>
+        <Image className="listening-spotify-logo-light" src="/images/spotify-logo-black.svg" alt="" width={70} height={19} />
+        <Image className="listening-spotify-logo-dark" src="/images/spotify-logo-white.svg" alt="" width={70} height={19} />
+        <span aria-hidden="true">↗</span>
+      </a>
     </div>}</>
   );
 }
@@ -377,7 +384,9 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
 function RecordDisc({ track }: { track: VinylTrack }) {
   return (
     <span className="sk-vinyl-disc" style={{ "--sk-vinyl-accent": track.labelColor ?? "var(--sk-accent)" } as CSSProperties}>
-      <span className="sk-vinyl-center">33⅓</span>
+      <span className="sk-vinyl-center" data-cover={track.cover ? "" : undefined}>
+        {track.cover ? <Image className="sk-vinyl-cover" src={track.cover} width={300} height={300} alt="" unoptimized /> : "33⅓"}
+      </span>
     </span>
   );
 }

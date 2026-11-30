@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function ListeningRoomPage() {
   return <div className="professional-shell folio-listening-page min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
-    <PageContours />
+    <PageContours variant="grooves" />
     <PageArtworkPalette revealOnEntry>
       <ButtonSoundEffects />
       <div className="relative mx-auto max-w-[800px] px-5 pb-16 sm:px-8">
