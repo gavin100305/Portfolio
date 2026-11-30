@@ -171,50 +171,59 @@ export function ArtworkFrame() {
     </div>
     <figcaption className="artwork-caption">
       <div className="artwork-controls" role="group" aria-label="Choose artwork" onKeyDown={handleArrowKey}>
-        <div className="artwork-dial" role="slider" tabIndex={0} aria-label="Artwork dial"
-          aria-valuemin={1} aria-valuemax={artworkOrder.length}
-          aria-valuenow={artworkOrder.indexOf(active) + 1} aria-valuetext={title}
-          onKeyDown={event => {
-            if (event.key === "Home" || event.key === "End") {
-              event.preventDefault();
-              const first = event.key === "Home";
-              selectArtwork(artworkOrder[first ? 0 : artworkOrder.length - 1], first ? -1 : 1);
-            }
-          }}
-          onPointerDown={event => {
-            if (!event.isPrimary || event.button !== 0) return;
-            unlockDialSound();
-            event.currentTarget.setPointerCapture(event.pointerId);
-            drag.current = { x: event.clientX, previousX: event.clientX, index: artworkOrder.indexOf(navigation.current.active), moved: false };
-          }}
-          onPointerMove={event => {
-            const start = drag.current;
-            if (!start || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-            const dx = event.clientX - start.x;
-            if (Math.abs(dx) > 3) start.moved = true;
-            event.currentTarget.style.setProperty("--roll", `${start.index * 18 + dx}px`);
-            const index = start.index + Math.round(dx / 18);
-            const direction = event.clientX < start.previousX ? -1 : 1;
-            start.previousX = event.clientX;
-            selectArtwork(artworkOrder[((index % artworkOrder.length) + artworkOrder.length) % artworkOrder.length], direction);
-          }}
-          onPointerUp={event => {
-            if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-            unlockDialSound();
-            if (!drag.current.moved) {
-              const rect = event.currentTarget.getBoundingClientRect();
-              step(event.clientX < rect.left + rect.width / 2 ? -1 : 1);
-            }
-          }}
-          onLostPointerCapture={event => {
-            drag.current = null;
-            event.currentTarget.style.removeProperty("--roll");
-          }}
-        >
-          <span aria-hidden="true" className="artwork-barrel"
-            style={{ backgroundPositionX: `0px, var(--roll, ${artworkOrder.indexOf(active) * 18}px), 0px` }} />
+        <div className="artwork-dial-row">
+          <button type="button" className="artwork-arrow" aria-label="Previous artwork" onClick={() => step(-1)}>
+            <span aria-hidden="true">‹</span>
+          </button>
+          <div className="artwork-dial" role="slider" tabIndex={0} aria-label="Artwork dial" aria-describedby="artwork-dial-hint"
+            aria-valuemin={1} aria-valuemax={artworkOrder.length}
+            aria-valuenow={artworkOrder.indexOf(active) + 1} aria-valuetext={title}
+            onKeyDown={event => {
+              if (event.key === "Home" || event.key === "End") {
+                event.preventDefault();
+                const first = event.key === "Home";
+                selectArtwork(artworkOrder[first ? 0 : artworkOrder.length - 1], first ? -1 : 1);
+              }
+            }}
+            onPointerDown={event => {
+              if (!event.isPrimary || event.button !== 0) return;
+              unlockDialSound();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = { x: event.clientX, previousX: event.clientX, index: artworkOrder.indexOf(navigation.current.active), moved: false };
+            }}
+            onPointerMove={event => {
+              const start = drag.current;
+              if (!start || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+              const dx = event.clientX - start.x;
+              if (Math.abs(dx) > 3) start.moved = true;
+              event.currentTarget.style.setProperty("--roll", `${start.index * 18 + dx}px`);
+              const index = start.index + Math.round(dx / 18);
+              const direction = event.clientX < start.previousX ? -1 : 1;
+              start.previousX = event.clientX;
+              selectArtwork(artworkOrder[((index % artworkOrder.length) + artworkOrder.length) % artworkOrder.length], direction);
+            }}
+            onPointerUp={event => {
+              if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+              unlockDialSound();
+              if (!drag.current.moved) {
+                const rect = event.currentTarget.getBoundingClientRect();
+                step(event.clientX < rect.left + rect.width / 2 ? -1 : 1);
+              }
+            }}
+            onLostPointerCapture={event => {
+              drag.current = null;
+              event.currentTarget.style.removeProperty("--roll");
+            }}
+          >
+            <span aria-hidden="true" className="artwork-barrel"
+              style={{ backgroundPositionX: `0px, var(--roll, ${artworkOrder.indexOf(active) * 18}px), 0px` }} />
+          </div>
+          <button type="button" className="artwork-arrow" aria-label="Next artwork" onClick={() => step(1)}>
+            <span aria-hidden="true">›</span>
+          </button>
         </div>
         <span className="artwork-title" role="status">{title}</span>
+        <span id="artwork-dial-hint" className="artwork-dial-hint">Drag to change artwork</span>
       </div>
       {photo?.source && <div className="artwork-credit">
           Images by <a href={photo.source}>{photo.creator}</a>
