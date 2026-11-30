@@ -7,9 +7,8 @@ type Scene = {
   title: string;
   description: string;
   image: string;
-  creator: string;
-  source: string;
-  license?: { name: string; url: string };
+  creator?: string;
+  source?: string;
   additionalCredits?: { creator: string; source: string }[];
 };
 
@@ -22,12 +21,9 @@ export const openingScene: Scene = {
 };
 
 export const lightOpeningScene: Scene = {
-  title: "Sossusvlei Dunes",
-  description: "Golden dunes and blue, cloud-streaked skies in Namibia, rendered in colored ASCII on warm paper.",
-  image: "/artwork/sossusvlei-dunes.jpg",
-  creator: "Olga Ernst & Hp.Baumeler",
-  source: "https://commons.wikimedia.org/wiki/File:Landscape_Sossusvlei,_Namibia.jpg",
-  license: { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
+  title: "Desert Dunes",
+  description: "Gavin Soares above golden dunes and streaks of blue sky in colored ASCII.",
+  image: "/artwork/desert-dunes-ascii.webp",
 };
 
 export const scenicArtworks: Record<ScenicId, Scene> = {

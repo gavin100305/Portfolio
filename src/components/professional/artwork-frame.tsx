@@ -230,7 +230,6 @@ export function ArtworkFrame() {
           {photo.additionalCredits?.map((credit, index, credits) => <span key={credit.source}>
             {index === credits.length - 1 ? " and " : ", "}<a href={credit.source}>{credit.creator}</a>
           </span>)}
-          {photo.license && <> · ASCII adaptation · <a href={photo.license.url}>{photo.license.name}</a></>}
       </div>}
     </figcaption>
   </figure>;

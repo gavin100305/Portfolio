@@ -21,8 +21,7 @@ function buildGlyphFlights(columns: number, rows: number) {
   });
 }
 
-export function createOpeningAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge?: HTMLImageElement) {
-  const dunes = !ridge;
+export function createOpeningAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge: HTMLImageElement) {
   const display = canvas.getContext("2d", { alpha: false });
   const grid = document.createElement("canvas");
   const sample = grid.getContext("2d", { alpha: false, willReadFrequently: true });
@@ -65,14 +64,10 @@ export function createOpeningAscii(canvas: HTMLCanvasElement, sky: HTMLImageElem
       sample!.drawImage(image, (sampleWidth - w) / 2 + sampleWidth * x, (sampleHeight - h) / 2 + sampleHeight * y, w, h);
     }
 
-    if (ridge) {
-      place(sky, 1.095 + motion * .045, motion * .021, motion * -.01);
-      place(ridge, 1.095 + motion * .085, motion * -.049, motion * .014);
-    } else {
-      place(sky, 1.015 + motion * .035, motion * -.013, .055 + motion * .01);
-    }
+    place(sky, 1.095 + motion * .045, motion * .021, motion * -.01);
+    place(ridge, 1.095 + motion * .085, motion * -.049, motion * .014);
     const { data } = sample!.getImageData(0, 0, sampleWidth, sampleHeight);
-    display!.fillStyle = dunes ? "#f9f6ee" : night;
+    display!.fillStyle = night;
     display!.fillRect(0, 0, width, height);
     const stride = sampleWidth * 4;
     for (let y = 0; y < sampleHeight; y += 2) for (let x = 0; x < sampleWidth; x += 2) {
@@ -81,13 +76,12 @@ export function createOpeningAscii(canvas: HTMLCanvasElement, sky: HTMLImageElem
       const [r, g, b] = [average(i), average(i + 1), average(i + 2)];
       const light = luma(r, g, b);
       // Preserve small stellar peaks that would disappear in the cell average.
-      const peak = dunes ? 0 : Math.max(luma(data[i], data[i + 1], data[i + 2]),
+      const peak = Math.max(luma(data[i], data[i + 1], data[i + 2]),
         luma(data[i + 4], data[i + 5], data[i + 6]),
         luma(data[i + stride], data[i + stride + 1], data[i + stride + 2]),
         luma(data[i + stride + 4], data[i + stride + 5], data[i + stride + 6]));
       const star = peak > .51 && peak - light > .17;
-      const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
-      const tone = dunes ? clamp((1 - light) * .86 + chroma * .87 - .075) : clamp((light - .047) / .83);
+      const tone = clamp((light - .047) / .83);
       const level = Math.round(tone ** .68 * (ramp.length - 1));
       if (!level && !star) continue;
       let atX = (x / 2 + .5) * cellWidth;
@@ -101,14 +95,12 @@ export function createOpeningAscii(canvas: HTMLCanvasElement, sky: HTMLImageElem
         atY += flight.dy * height * remaining;
         display!.globalAlpha = Math.min(1, progress * 2);
       }
-      const sand = r > b + 10 && r > g + 4;
       const brightest = Math.max(1, r, g, b);
       const exposure = Math.min(2.18, 218 / brightest);
       const lift = star ? 30 + (peak - light) * 245 : 36;
-      // On paper, cooler sky inks and warmer sand inks take the place of bright stars.
-      const red = channel(dunes ? r * (sand ? 1.03 : .73) : r * exposure + (r - g) * .23 + lift);
-      const green = channel(dunes ? g * (sand ? .84 : .86) : g * exposure + lift);
-      const blue = channel(dunes ? b * (sand ? .66 : .93) : b * exposure + (b - g) * .27 + lift);
+      const red = channel(r * exposure + (r - g) * .23 + lift);
+      const green = channel(g * exposure + lift);
+      const blue = channel(b * exposure + (b - g) * .27 + lift);
       const key = (red << 10) | (green << 5) | blue;
       let ink = inks.get(key);
       if (!ink) {
@@ -122,4 +114,54 @@ export function createOpeningAscii(canvas: HTMLCanvasElement, sky: HTMLImageElem
   }
 
   return { resize, draw };
+}
+
+export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+  const display = canvas.getContext("2d", { alpha: false });
+  if (!display) return null;
+
+  const columns = 106;
+  const rows = 57;
+  const flights = buildGlyphFlights(columns, rows);
+  const sourceWidth = image.naturalWidth / columns;
+  const sourceHeight = image.naturalHeight / rows;
+  let width = 0, height = 0;
+
+  return {
+    resize(w: number, h: number) {
+      if (!w || !h || (w === width && h === height)) return;
+      width = w;
+      height = h;
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      display.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+      display.imageSmoothingQuality = "high";
+    },
+    draw(_elapsed: number, assembly: number) {
+      if (!width || !height) return;
+      if (assembly >= 1) {
+        display.drawImage(image, 0, 0, width, height);
+        return;
+      }
+
+      display.fillStyle = "#faf8f2";
+      display.fillRect(0, 0, width, height);
+      const tileWidth = width / columns;
+      const tileHeight = height / rows;
+      // Fly pieces of the approved image into place so the final frame keeps its original glyphs.
+      for (let index = 0; index < flights.length; index++) {
+        const { delay, dx, dy } = flights[index];
+        const progress = clamp((assembly - delay) / .7);
+        if (!progress) continue;
+        const remaining = 1 - smooth(progress);
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        display.globalAlpha = Math.min(1, progress * 2);
+        display.drawImage(image, column * sourceWidth, row * sourceHeight, sourceWidth, sourceHeight,
+          column * tileWidth + dx * width * remaining, row * tileHeight + dy * height * remaining, tileWidth, tileHeight);
+      }
+      display.globalAlpha = 1;
+    },
+  };
 }

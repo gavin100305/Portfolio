@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { createOpeningAscii } from "./nebula-ascii";
+import { createDuneAssembly, createOpeningAscii } from "./nebula-ascii";
 import { lightOpeningScene, openingScene } from "./artwork-scenes";
 
 const assemblyDuration = 3900;
@@ -51,7 +51,7 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
         renderer?.draw(elapsed, assembly);
       }
       const introPreview = root.dataset.folioIntroPreview === "true";
-      const play = renderer && visible && !document.hidden && !reduced.matches && selected &&
+      const play = renderer && visible && !document.hidden && !reduced.matches && selected && (!light || assembly < 1) &&
         (root.dataset.folioIntro !== "pending" || introPreview);
       if (play && !frame) frame = requestAnimationFrame(tick);
       if (!play) {
@@ -67,8 +67,10 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
         const step = lastFrame ? Math.min(now - lastFrame, 70) : 0;
         if (assembly < 1) {
           assembly = Math.min(1, assembly + step / assemblyDuration);
-          const nameProgress = Math.max(0, (assembly - .82) / .18);
-          host!.style.setProperty("--nebula-name-progress", String(1 - (1 - nameProgress) ** 2));
+          if (!light) {
+            const nameProgress = Math.max(0, (assembly - .82) / .18);
+            host!.style.setProperty("--nebula-name-progress", String(1 - (1 - nameProgress) ** 2));
+          }
           if (assembly === 1) finishAssembly();
         } else {
           elapsed += step / 1000;
@@ -109,7 +111,7 @@ export function NebulaArtwork({ active, light }: { active: boolean; light: boole
     void plates.then(([sky, ridge]) => {
       if (disposed) return;
       clearTimeout(fallback);
-      renderer = createOpeningAscii(surface, sky, ridge);
+      renderer = ridge ? createOpeningAscii(surface, sky, ridge) : createDuneAssembly(surface, sky);
       if (renderer && assembly < 1) host.dataset.assembly = "running";
       if (!renderer) finishAssembly();
       resize();
