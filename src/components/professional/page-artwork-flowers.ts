@@ -88,7 +88,42 @@ function prepareBouquet(photo: HTMLImageElement, variety: number) {
   return { foliage, blooms: [...blooms, ...additions] };
 }
 
-const petals = ["#f1e6c7", "#fff5dc", "#b6b9d2", "#f6da8b"];
+const darkPetals = ["#f1e6c7", "#fff5dc", "#b6b9d2", "#f6da8b"];
+const lightPetals = [[192, 66, 85], [163, 57, 112], [98, 76, 171], [192, 89, 48]];
+const lightFrames = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+
+function framesForLightMode(original: HTMLCanvasElement, variety: number) {
+  const cached = lightFrames.get(original);
+  if (cached) return cached;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = original.width;
+  canvas.height = original.height;
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(original, 0, 0);
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = image;
+  const target = lightPetals[variety];
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const pale = Math.max(0, Math.min(1, (61 - (r - b)) / 31, (44 - (g - b)) / 25));
+    const blue = variety === 2 ? Math.max(0, Math.min(1, (b - Math.max(r, g)) / 15)) : 0;
+    // Leave the green stems and gold centers in the photograph. Preserve the petal shading.
+    const strength = Math.max(pale, blue) * Math.max(0, Math.min(1, (Math.min(r, g, b) - 68) / 51));
+    if (!strength) continue;
+    const tone = ((r * .25 + g * .6 + b * .15) / 255 - .65) * 1.2;
+    for (let channel = 0; channel < 3; channel++) {
+      const color = target[channel];
+      const shaded = color + tone * (tone < 0 ? color : 255 - color);
+      data[i + channel] += (shaded - data[i + channel]) * strength;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  lightFrames.set(original, canvas);
+  return canvas;
+}
+
 const tileWidth = 180, tileHeight = 258, centerX = 90, centerY = 72;
 
 export function makePageFlowers(
@@ -204,7 +239,8 @@ export function makePageFlowers(
           ctx.save();
           ctx.translate(bloom.x + sway * flower.pushX, bloom.y + sway * flower.pushY);
           ctx.rotate(bloom.rotation + spring * flower.pushX * .1);
-          ctx.drawImage(bloom.frames, stage * bloom.width, 0, bloom.width, bloom.height,
+          const frames = view.dark ? bloom.frames : framesForLightMode(bloom.frames, flower.variety);
+          ctx.drawImage(frames, stage * bloom.width, 0, bloom.width, bloom.height,
             -bloom.rx, -bloom.ry, bloom.rx * 2, bloom.ry * 2);
           ctx.restore();
         }
@@ -218,7 +254,7 @@ export function makePageFlowers(
           ctx.rotate(flower.angle + flower.petalSpin * age * 2.5);
           ctx.scale(.46 + .54 * Math.abs(Math.cos(age * 5.8)), 1);
           ctx.globalAlpha = Math.min(1, (1.75 - age) * 3);
-          ctx.fillStyle = petals[flower.variety];
+          ctx.fillStyle = view.dark ? darkPetals[flower.variety] : `rgb(${lightPetals[flower.variety].join(" ")})`;
           ctx.beginPath();
           ctx.moveTo(0, 3.9);
           ctx.bezierCurveTo(-4.1, .7, -2.7, -5, -.25, -5.1);
