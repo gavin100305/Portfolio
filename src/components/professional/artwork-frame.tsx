@@ -2,8 +2,8 @@
 
 import { playDialTick, unlockDialSound } from "@/lib/button-sound";
 import gsap from "gsap";
-import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { artworkOrder, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
+import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { artworkOrder, lightOpeningScene, openingScene, scenicArtworks, type ArtworkId, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
 import { NebulaArtwork } from "./nebula-artwork";
 import { ScenicArtwork } from "./scenic-artwork";
@@ -14,7 +14,15 @@ type Display = {
   reveal: { sequence: number; direction: -1 | 1 } | null;
 };
 
+function subscribeToTheme(change: () => void) {
+  const observer = new MutationObserver(change);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-professional-theme"] });
+  return () => observer.disconnect();
+}
+
 export function ArtworkFrame() {
+  const light = useSyncExternalStore(subscribeToTheme,
+    () => document.documentElement.dataset.professionalTheme !== "dark", () => false);
   const { artwork, selectArtwork: selectPageArtwork } = useContext(PageArtworkSelection);
   const [display, setDisplay] = useState<Display>({
     active: artwork, outgoing: null, reveal: artwork === "desk" ? null : { sequence: 0, direction: 1 },
@@ -53,7 +61,7 @@ export function ArtworkFrame() {
   }
 
   const { active, outgoing, reveal } = display;
-  const photo = active === "desk" ? openingScene : scenicArtworks[active];
+  const photo = active === "desk" ? (light ? lightOpeningScene : openingScene) : scenicArtworks[active];
   const title = photo.title;
   const scenes = [outgoing, active].filter((artwork): artwork is ScenicId =>
     !!artwork && artwork !== "desk");
@@ -155,7 +163,7 @@ export function ArtworkFrame() {
             hidden={layerFor("desk") === "hidden"}
             aria-hidden={active !== "desk"}
           >
-            <NebulaArtwork active={active === "desk"} />
+            <NebulaArtwork active={active === "desk"} light={light} />
           </div>
           {scenes.map(artwork => <div
             key={artwork}
@@ -222,6 +230,7 @@ export function ArtworkFrame() {
           {photo.additionalCredits?.map((credit, index, credits) => <span key={credit.source}>
             {index === credits.length - 1 ? " and " : ", "}<a href={credit.source}>{credit.creator}</a>
           </span>)}
+          {photo.license && <> · ASCII adaptation · <a href={photo.license.url}>{photo.license.name}</a></>}
       </div>}
     </figcaption>
   </figure>;

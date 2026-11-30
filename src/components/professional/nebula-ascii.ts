@@ -21,54 +21,12 @@ function buildGlyphFlights(columns: number, rows: number) {
   });
 }
 
-function createOpeningBackdrop() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 96;
-  canvas.height = 54;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  // The lower ridge appears first, followed by independent patches in the sky.
-  const origins = [[.24, .78, .015], [.76, .69, .11], [.22, .25, .23], [.74, .23, .36]];
-  const feather = .18;
-  const pixels = ctx.createImageData(canvas.width, canvas.height);
-  const arrivals = new Float32Array(canvas.width * canvas.height);
-  let finishedAt = 0;
-  for (let i = 0; i < arrivals.length; i++) {
-    const x = (i % canvas.width + .5) / canvas.width;
-    const y = (Math.floor(i / canvas.width) + .5) / canvas.height;
-    const driftX = x + .027 * Math.sin(y * 13 + x * 7);
-    const driftY = y + .036 * Math.sin(x * 14 - y * 5);
-    let delay = 1 - feather;
-    for (const [originX, originY, start] of origins) {
-      delay = Math.min(delay, start + 1.26 * Math.hypot((driftX - originX) * 1.12, driftY - originY));
-    }
-    arrivals[i] = delay;
-    finishedAt = Math.max(finishedAt, delay + feather);
-    const pixel = i * 4;
-    pixels.data[pixel] = 7;
-    pixels.data[pixel + 1] = 11;
-    pixels.data[pixel + 2] = 21;
-  }
-
-  return {
-    finishedAt,
-    frame(assembly: number) {
-      for (let i = 0; i < arrivals.length; i++) {
-        pixels.data[i * 4 + 3] = 255 * smooth(clamp((assembly - arrivals[i]) / feather));
-      }
-      ctx.putImageData(pixels, 0, 0);
-      return canvas;
-    },
-  };
-}
-
-export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge: HTMLImageElement, whiteOpening: boolean) {
+export function createOpeningAscii(canvas: HTMLCanvasElement, sky: HTMLImageElement, ridge?: HTMLImageElement) {
+  const dunes = !ridge;
   const display = canvas.getContext("2d", { alpha: false });
   const grid = document.createElement("canvas");
   const sample = grid.getContext("2d", { alpha: false, willReadFrequently: true });
   if (!display || !sample) return null;
-  const backdrop = whiteOpening ? createOpeningBackdrop() : null;
 
   let width = 0, height = 0, cellWidth = 0, cellHeight = 0;
   let flights: ReturnType<typeof buildGlyphFlights> = [];
@@ -107,13 +65,15 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
       sample!.drawImage(image, (sampleWidth - w) / 2 + sampleWidth * x, (sampleHeight - h) / 2 + sampleHeight * y, w, h);
     }
 
-    place(sky, 1.095 + motion * .045, motion * .021, motion * -.01);
-    place(ridge, 1.095 + motion * .085, motion * -.049, motion * .014);
+    if (ridge) {
+      place(sky, 1.095 + motion * .045, motion * .021, motion * -.01);
+      place(ridge, 1.095 + motion * .085, motion * -.049, motion * .014);
+    } else {
+      place(sky, 1.015 + motion * .035, motion * -.013, .055 + motion * .01);
+    }
     const { data } = sample!.getImageData(0, 0, sampleWidth, sampleHeight);
-    const revealBackdrop = backdrop && assembly < backdrop.finishedAt;
-    display!.fillStyle = revealBackdrop ? "#fff" : night;
+    display!.fillStyle = dunes ? "#f9f6ee" : night;
     display!.fillRect(0, 0, width, height);
-    if (revealBackdrop) display!.drawImage(backdrop.frame(assembly), 0, 0, width, height);
     const stride = sampleWidth * 4;
     for (let y = 0; y < sampleHeight; y += 2) for (let x = 0; x < sampleWidth; x += 2) {
       const i = y * stride + x * 4;
@@ -121,12 +81,13 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
       const [r, g, b] = [average(i), average(i + 1), average(i + 2)];
       const light = luma(r, g, b);
       // Preserve small stellar peaks that would disappear in the cell average.
-      const peak = Math.max(luma(data[i], data[i + 1], data[i + 2]),
+      const peak = dunes ? 0 : Math.max(luma(data[i], data[i + 1], data[i + 2]),
         luma(data[i + 4], data[i + 5], data[i + 6]),
         luma(data[i + stride], data[i + stride + 1], data[i + stride + 2]),
         luma(data[i + stride + 4], data[i + stride + 5], data[i + stride + 6]));
       const star = peak > .51 && peak - light > .17;
-      const tone = clamp((light - .047) / .83);
+      const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+      const tone = dunes ? clamp((1 - light) * .86 + chroma * .87 - .075) : clamp((light - .047) / .83);
       const level = Math.round(tone ** .68 * (ramp.length - 1));
       if (!level && !star) continue;
       let atX = (x / 2 + .5) * cellWidth;
@@ -140,13 +101,14 @@ export function createNebulaAscii(canvas: HTMLCanvasElement, sky: HTMLImageEleme
         atY += flight.dy * height * remaining;
         display!.globalAlpha = Math.min(1, progress * 2);
       }
-      // Lift the colored midtones and leave headroom for highlights.
+      const sand = r > b + 10 && r > g + 4;
       const brightest = Math.max(1, r, g, b);
       const exposure = Math.min(2.18, 218 / brightest);
       const lift = star ? 30 + (peak - light) * 245 : 36;
-      const red = channel(r * exposure + (r - g) * .23 + lift);
-      const green = channel(g * exposure + lift);
-      const blue = channel(b * exposure + (b - g) * .27 + lift);
+      // On paper, cooler sky inks and warmer sand inks take the place of bright stars.
+      const red = channel(dunes ? r * (sand ? 1.03 : .73) : r * exposure + (r - g) * .23 + lift);
+      const green = channel(dunes ? g * (sand ? .84 : .86) : g * exposure + lift);
+      const blue = channel(dunes ? b * (sand ? .66 : .93) : b * exposure + (b - g) * .27 + lift);
       const key = (red << 10) | (green << 5) | blue;
       let ink = inks.get(key);
       if (!ink) {
