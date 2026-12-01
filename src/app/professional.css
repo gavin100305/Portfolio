@@ -1050,12 +1050,14 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 .folio-space-enter:active { box-shadow: inset 0 2px 4px #00000040, 0 1px 0 var(--folio-key-cobalt-base); }
 .folio-footer { padding: 28px 0; border-top: 1px solid var(--folio-border); }
 .folio-footer-signoff { margin: 0 0 25px; text-align: center; color: var(--folio-muted); font-size: 15px; line-height: 1.7; letter-spacing: -.2px; }
+.folio-footer-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 15px; }
+.folio-footer-action { min-height: 30px; padding: 4px 8px; font-size: 10px; gap: 6px; white-space: nowrap; }
+.folio-footer-action > svg { width: 13px; height: 13px; }
 .folio-footer-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 20px 34px; }
 .folio-footer-link { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; color: var(--folio-muted); font: 11px/1.5 var(--font-dm-sans), sans-serif; text-decoration: none; transition: color .2s; }
 .folio-footer-link > svg { width: 17px; height: 17px; flex-shrink: 0; }
 .folio-footer-link > span:last-child { color: var(--folio-subtle); font-size: 12px; }
 .folio-footer-link:hover { color: var(--folio-accent); }
-.folio-footer-resume { min-height: 36px; font-size: 11px; gap: 9px; }
 
 .folio-footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 27px; color: var(--folio-subtle); font: 9px/1.6 var(--font-geist-mono), monospace; }
 
@@ -1085,7 +1087,8 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
   .folio-space-card { grid-template-columns: 1fr; gap: 19px; padding: 15px; border-radius: 12px; }
   .folio-space-id-stage { min-height: 255px; padding: 21px; }
   .folio-space-invitation-copy { padding: 2px 5px 8px; }
-  .folio-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 18px 20px; }
+  .folio-footer-actions { column-gap: 10px; }
+  .folio-footer-links { gap: 8px 16px; }
   .folio-resume-dialog { width: calc(100vw - 14px); height: calc(100svh - 24px); padding: 4px; border-radius: 10px; }
   .folio-resume-header { padding: 13px 14px; }
   .folio-resume-toolbar { padding: 11px 12px 14px; gap: 7px; }
