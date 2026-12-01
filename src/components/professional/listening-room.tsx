@@ -2,17 +2,18 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { SkeuoIcon } from "./vinyl/skeuo-icons";
 import { SkeuoVinylPlayer, type VinylPlayerHandle, type VinylTrack } from "./vinyl/skeuo-vinyl-player";
 
 const starterRecords = [
-  { id: "3xKsf9qdS1CyvXSMEid6g8", title: "Pink + White", artist: "Frank Ocean", spotifyId: "3xKsf9qdS1CyvXSMEid6g8",
-    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02c5649add07ed3720be9d5526", labelColor: "#a65c72" },
-  { id: "01TyFEZu6mHbffsVfxgrFn", title: "Show Me How", artist: "Men I Trust", spotifyId: "01TyFEZu6mHbffsVfxgrFn",
-    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0240faefaf8ebe0e1564c60faa", labelColor: "#577d9c" },
-  { id: "5hM5arv9KDbCHS0k9uqwjr", title: "Borderline", artist: "Tame Impala", spotifyId: "5hM5arv9KDbCHS0k9uqwjr",
-    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0258267bd34420a00d5cf83a49", labelColor: "#a6763c" },
-  { id: "7mdIZBXnLBRjicqazeQopy", title: "Time Moves Slow", artist: "BADBADNOTGOOD & Samuel T. Herring", spotifyId: "7mdIZBXnLBRjicqazeQopy",
-    cover: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e024c25615869ca1047f9b01c6e", labelColor: "#705c9e" },
+  { id: "51rY2Arz4ds8EfjcVrzC9v", title: "Sunroof", artist: "Nicky Youre, hey daisy", spotifyId: "51rY2Arz4ds8EfjcVrzC9v",
+    cover: "https://i.scdn.co/image/ab67616d0000b273f3d6a1f944b7df2cd927cf17", labelColor: "#c99b4b" },
+  { id: "1nYzjrdVQ8RpF93M0jPFW7", title: "Remember That Night?", artist: "Sara Kays", spotifyId: "1nYzjrdVQ8RpF93M0jPFW7",
+    cover: "https://i.scdn.co/image/ab67616d0000b273f809ba17450d220b014aaa78", labelColor: "#99789e" },
+  { id: "15vzANxN8G9wWfwAJLLMCg", title: "Paris", artist: "The Chainsmokers", spotifyId: "15vzANxN8G9wWfwAJLLMCg",
+    cover: "https://i.scdn.co/image/ab67616d0000b273e9cb236aa581ad999b3a73b7", labelColor: "#567b90" },
+  { id: "2mdEsXPu8ZmkHRRtAdC09e", title: "Cinnamon Girl", artist: "Lana Del Rey", spotifyId: "2mdEsXPu8ZmkHRRtAdC09e",
+    cover: "https://i.scdn.co/image/ab67616d0000b273879e9318cb9f4e05ee552ac9", labelColor: "#688878" },
 ] as const satisfies readonly VinylTrack[];
 
 type Track = Extract<VinylTrack, { spotifyId: string }>;
@@ -74,7 +75,7 @@ export function ListeningRoom({ shelf }: { shelf: readonly Track[] }) {
         <h1>Listening Room</h1>
         <p>A few records to put on.</p>
       </div>
-      <button ref={searchButton} type="button" className="folio-raised-control" aria-haspopup="dialog" onClick={() => {
+      <button ref={searchButton} type="button" className="folio-raised-control folio-raised-control-primary" aria-haspopup="dialog" onClick={() => {
         setSearch("");
         setResult(undefined);
         setSearchOpen(true);
@@ -112,34 +113,65 @@ export function ListeningRoom({ shelf }: { shelf: readonly Track[] }) {
     }}>
       <div className="listening-search-heading">
         <h2 id="listening-search-title">Add a song</h2>
-        <button type="button" className="folio-raised-control" aria-label="Close search" onClick={() => searchDialog.current?.close()}>×</button>
+        <button type="button" className="folio-raised-control listening-search-close" aria-label="Close search"
+          onClick={() => searchDialog.current?.close()}>
+          <SkeuoIcon name="close" size={18} />
+        </button>
       </div>
-      <input type="search" aria-label="Search Spotify" placeholder="Search Spotify by song or artist" maxLength={100} value={search} onChange={event => {
-        setSearch(event.target.value);
-        setResult(undefined);
-        setStatus("");
-      }} />
-      <ul>{matches.map(record => <li key={record.id}>
-        <div className="listening-search-record">
-          {record.cover && <Image src={record.cover} width={36} height={36} alt="" unoptimized />}
-          <div><strong>{record.title}</strong><small>{record.artist}</small></div>
-        </div>
-        <div className="listening-transport">
-          <button type="button" className="folio-raised-control" onClick={() => {
-            if (player.current?.playTrack(record)) searchDialog.current?.close();
-            else setStatus("Wait for the record to finish changing.");
-          }}>Play</button>
-          <button type="button" className="folio-raised-control" onClick={() => {
-            setQueue(previous => [...previous, record]);
-            searchDialog.current?.close();
-            setQueueOpen(true);
-          }}>Add to queue</button>
-        </div>
-      </li>)}</ul>
-      {query.length >= 2 && <p role="status">
-        {currentResult?.error ?? (!currentResult ? "Searching Spotify…" : !matches.length ? "No songs found." : "")}
-      </p>}
-      {status && <p role="status">{status}</p>}
+      <label className="listening-search-field">
+        <SkeuoIcon name="search" size={19} />
+        <input type="search" aria-label="Search Spotify" placeholder="Search Spotify by song or artist" maxLength={100}
+          value={search} onChange={event => {
+            const value = event.target.value;
+            if (value.trim() !== query) setResult(undefined);
+            setSearch(value);
+            setStatus("");
+          }} />
+      </label>
+      <div className="listening-search-well">
+        {query.length >= 2 && <p className="listening-search-status" role="status">
+          {currentResult?.error ?? (!currentResult ? "Searching Spotify…" : !matches.length ? "No songs found." : "")}
+        </p>}
+        {status && <p className="listening-search-status" role="status">{status}</p>}
+        {matches.length > 0 && <ul className="listening-search-grid" aria-label={query.length < 2 ? "Record shelf" : "Spotify search results"}>
+          {matches.map(record => <li key={record.id} className="listening-search-record">
+            <div className="listening-sleeve-display" aria-hidden="true">
+              <div className="listening-sleeve-pocket">
+                <span className="listening-sleeve-vinyl">
+                  <span className="listening-sleeve-label" style={record.labelColor ? { backgroundColor: record.labelColor } : undefined} />
+                </span>
+                <span className="listening-sleeve-cover">
+                  {record.cover
+                    ? <Image src={record.cover} width={300} height={300} alt="" unoptimized />
+                    : <SkeuoIcon name="music" size={30} />}
+                </span>
+              </div>
+            </div>
+            <div className="listening-search-record-info">
+              <strong>{record.title}</strong>
+              <small>{record.artist}</small>
+            </div>
+            <div className="listening-search-actions">
+              <button type="button" className="folio-raised-control folio-raised-control-primary"
+                aria-label={`Play ${record.title}`} onClick={() => {
+                  if (player.current?.playTrack(record)) searchDialog.current?.close();
+                  else setStatus("Wait for the record to finish changing.");
+                }}>
+                <SkeuoIcon name="play" size={14} />
+                Play
+              </button>
+              <button type="button" className="folio-raised-control listening-search-queue" aria-label={`Add ${record.title} to queue`} onClick={() => {
+                setQueue(previous => [...previous, record]);
+                searchDialog.current?.close();
+                setQueueOpen(true);
+              }}>
+                <SkeuoIcon name="plus" size={14} />
+                Queue
+              </button>
+            </div>
+          </li>)}
+        </ul>}
+      </div>
     </dialog>
   </div>;
 }
