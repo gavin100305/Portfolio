@@ -28,11 +28,13 @@ export type SkeuoVinylPlayerProps = {
 type ChangePhase = "idle" | "lift" | "park" | "eject" | "insert" | "cue" | "lower";
 type RecordFlight = {
   track: VinylTrack;
+  angle: number;
   from: DOMRect;
   to: DOMRect;
   left: number;
   top: number;
   external?: "enter" | "leave";
+  onSettle: () => void;
 };
 const needleTravel = 340;
 const armSwing = 720;
@@ -55,6 +57,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   const stage = useRef<HTMLDivElement>(null);
   const platter = useRef<HTMLDivElement>(null);
   const rack = useRef<HTMLDivElement>(null);
+  const flyingRecord = useRef<HTMLDivElement>(null);
   const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
   const changing = useRef(false);
   const wantsPlayback = useRef(false);
@@ -64,6 +67,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   const [track, setTrack] = useState(tracks[0]);
   const [phase, setPhase] = useState<ChangePhase>("idle");
   const [flight, setFlight] = useState<RecordFlight>();
+  const [recordAngles, setRecordAngles] = useState<Record<string, number>>({});
   const [liftProgress, setLiftProgress] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -94,6 +98,20 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
       media?.pause();
     };
   }, []);
+
+  useEffect(() => {
+    const node = flyingRecord.current;
+    if (!node || !flight) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void Promise.allSettled(node.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => {
+      if (active) timer = setTimeout(flight.onSettle, recordSettle);
+    });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [flight]);
 
   function stop() {
     playRequest.current++;
@@ -135,11 +153,14 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     start(media);
   }
 
-  function moveRecord(record: VinylTrack, incoming: boolean) {
+  function moveRecord(record: VinylTrack, incoming: boolean, onSettle: () => void) {
     const machine = stage.current;
     const carrier = platter.current;
     const collection = rack.current;
-    if (!machine || !carrier) return;
+    if (!machine || !carrier) {
+      onSettle();
+      return;
+    }
 
     const slotIndex = tracks.findIndex(item => item.id === record.id);
     const slot = collection?.querySelector<HTMLElement>(`[data-record="${slotIndex}"] .sk-vinyl-rack-record`);
@@ -158,10 +179,25 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     const rackRecord = slot?.getBoundingClientRect() ??
       new DOMRect(bounds.right - recordSize, deckRecord.top, recordSize, recordSize);
     const [from, to] = incoming ? [rackRecord, deckRecord] : [deckRecord, rackRecord];
-    if (from.width === 0 || to.width === 0) return;
+    if (from.width === 0 || to.width === 0) {
+      onSettle();
+      return;
+    }
+
+    let angle = recordAngles[record.id] ?? 0;
+    const disc = !incoming && carrier.firstElementChild;
+    if (disc) {
+      const transform = getComputedStyle(disc).transform;
+      if (transform !== "none") {
+        const { a, b } = new DOMMatrixReadOnly(transform);
+        angle = (angle + Math.atan2(b, a) * 180 / Math.PI) % 360;
+      }
+      setRecordAngles(angles => ({ ...angles, [record.id]: angle }));
+    }
     setFlight({
-      track: record, from, to, left: from.left - bounds.left, top: from.top - bounds.top,
+      track: record, angle, from, to, left: from.left - bounds.left, top: from.top - bounds.top,
       external: slot ? undefined : incoming ? "enter" : "leave",
+      onSettle,
     });
   }
 
@@ -202,27 +238,37 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
       return;
     }
 
-    const parkAt = needleTravel;
-    const ejectAt = parkAt + armSwing;
-    const insertAt = ejectAt + recordTravel + recordSettle;
-    const cueAt = insertAt + recordTravel + recordSettle;
-    const lowerAt = cueAt + armSwing;
+    const cueRecord = () => {
+      setFlight(undefined);
+      setPhase("cue");
+      pending.current.push(
+        setTimeout(() => setPhase("lower"), armSwing),
+        setTimeout(() => {
+          // The incoming side starts at the lead-in when the stylus lands.
+          if (media.readyState > 0) media.currentTime = 0;
+          media.muted = false;
+          if (wantsPlayback.current && media.paused) start(media);
+          setSpotifyOpen(resume && Boolean(nextTrack.spotifyId));
+          changing.current = false;
+          pending.current.length = 0;
+          setPhase("idle");
+        }, armSwing + needleTravel),
+      );
+    };
+
+    const insertRecord = () => {
+      setFlight(undefined);
+      setTrack(nextTrack);
+      setPhase("insert");
+      moveRecord(nextTrack, true, cueRecord);
+    };
+
     pending.current.push(
-      setTimeout(() => setPhase("park"), parkAt),
-      setTimeout(() => { moveRecord(track, false); setPhase("eject"); }, ejectAt),
-      setTimeout(() => { moveRecord(nextTrack, true); setTrack(nextTrack); setPhase("insert"); }, insertAt),
-      setTimeout(() => { setFlight(undefined); setPhase("cue"); }, cueAt),
-      setTimeout(() => setPhase("lower"), lowerAt),
+      setTimeout(() => setPhase("park"), needleTravel),
       setTimeout(() => {
-        // The incoming side starts at the lead-in when the stylus lands.
-        if (media.readyState > 0) media.currentTime = 0;
-        media.muted = false;
-        if (wantsPlayback.current && media.paused) start(media);
-        setSpotifyOpen(resume && Boolean(nextTrack.spotifyId));
-        changing.current = false;
-        pending.current.length = 0;
-        setPhase("idle");
-      }, lowerAt + needleTravel),
+        setPhase("eject");
+        moveRecord(track, false, insertRecord);
+      }, needleTravel + armSwing),
     );
   }
 
@@ -284,8 +330,8 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
         <div className="sk-vinyl-deck" aria-hidden="true">
           <span className="sk-vinyl-platter-well" />
           <div className="sk-vinyl-platter">
-            <div className="sk-vinyl-disc-carrier" ref={platter} key={track.id}>
-              <RecordDisc track={track} />
+            <div className="sk-vinyl-disc-carrier" ref={platter} key={track.id} data-in-flight={flight ? "" : undefined}>
+              <RecordDisc track={track} angle={recordAngles[track.id] ?? 0} />
             </div>
             {!track.cover && <span className="sk-vinyl-spindle" />}
           </div>
@@ -319,7 +365,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
                   onClick={() => selectTrack(record)}
                 >
                   <span className="sk-vinyl-rack-record" aria-hidden="true">
-                    {slot !== index && <RecordDisc track={record} />}
+                    {slot !== index && <RecordDisc track={record} angle={recordAngles[record.id] ?? 0} />}
                   </span>
                   <span className="sk-vinyl-rack-label">{record.title}</span>
                 </button>
@@ -328,7 +374,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
           </div>
         )}
         {flight && (
-          <div key={phase} className="sk-vinyl-flight" aria-hidden="true" data-external={flight.external} style={{
+          <div key={phase} ref={flyingRecord} className="sk-vinyl-flight" aria-hidden="true" data-external={flight.external} style={{
             left: flight.left,
             top: flight.top,
             width: flight.from.width,
@@ -336,7 +382,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
             "--sk-vinyl-flight-y": `${flight.to.top + flight.to.height / 2 - flight.from.top - flight.from.height / 2}px`,
             "--sk-vinyl-flight-scale": flight.to.width / flight.from.width,
           } as CSSProperties}>
-            <RecordDisc track={flight.track} />
+            <RecordDisc track={flight.track} angle={flight.angle} />
           </div>
         )}
       </div>
@@ -409,9 +455,12 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   );
 }
 
-function RecordDisc({ track }: { track: VinylTrack }) {
+function RecordDisc({ track, angle }: { track: VinylTrack; angle: number }) {
   return (
-    <span className="sk-vinyl-disc" style={{ "--sk-vinyl-accent": track.labelColor ?? "var(--sk-accent)" } as CSSProperties}>
+    <span className="sk-vinyl-disc" style={{
+      "--sk-vinyl-accent": track.labelColor ?? "var(--sk-accent)",
+      rotate: `${angle}deg`,
+    } as CSSProperties}>
       <span className="sk-vinyl-center" data-cover={track.cover ? "" : undefined}>
         {track.cover ? <Image className="sk-vinyl-cover" src={track.cover} width={300} height={300} alt="" unoptimized /> : "33⅓"}
       </span>
