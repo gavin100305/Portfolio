@@ -34,6 +34,40 @@
   --sk-font-mono: var(--font-geist-mono), monospace;
 }
 html[data-professional-theme="dark"] .listening-room .sk-vinyl-player { --sk-vinyl-scheme: dark; }
+.listening-room :is(.sk-vinyl-deck, .sk-vinyl-rack) {
+  --sk-vinyl-well: linear-gradient(155deg,
+    color-mix(in srgb, light-dark(#cdd0d6, #191b20), var(--folio-button-tone) 27%),
+    color-mix(in srgb, light-dark(#f0f1f4, #292c33), var(--folio-button-tone) 33%) 60%,
+    color-mix(in srgb, light-dark(#dce0e7, #202329), var(--folio-button-tone) 29%));
+  --sk-vinyl-well-edge: color-mix(in srgb, light-dark(#a6acb8, #0d1017), var(--folio-button-tone) 25%);
+  --sk-vinyl-well-rim: color-mix(in srgb, light-dark(#fff, #575d6a), var(--folio-button-tone) 26%);
+}
+.listening-room .sk-vinyl-deck {
+  --listening-metal-light: color-mix(in srgb, #f1f3f7, var(--folio-button-tone) 13%);
+  --listening-metal-mid: color-mix(in srgb, #a3a9b4, var(--folio-button-tone) 25%);
+  --listening-metal-shadow: color-mix(in srgb, #393f4a, var(--folio-button-tone) 30%);
+  --listening-platter-shadow: color-mix(in srgb, #12151b, var(--folio-button-tone) 23%);
+}
+.listening-room .sk-vinyl-platter-well {
+  border-color: var(--sk-vinyl-well-edge);
+  background: linear-gradient(var(--listening-platter-shadow), var(--listening-metal-shadow));
+}
+.listening-room .sk-vinyl-pivot {
+  background: conic-gradient(from 18deg, var(--listening-metal-mid), var(--listening-metal-light),
+    var(--listening-metal-shadow), var(--listening-metal-mid));
+}
+.listening-room .sk-vinyl-pivot::after,
+.listening-room :is(.sk-vinyl-tube, .sk-vinyl-arm-rest) {
+  background: linear-gradient(90deg, var(--listening-metal-shadow), var(--listening-metal-light) 32%,
+    var(--listening-metal-mid) 62%, var(--listening-metal-shadow));
+}
+.listening-room .sk-vinyl-cartridge {
+  background: linear-gradient(90deg, var(--listening-platter-shadow), var(--listening-metal-shadow) 45%,
+    var(--listening-platter-shadow));
+}
+.listening-room .sk-vinyl-rack-record {
+  background: var(--sk-vinyl-well);
+}
 /* Resolve the palette on each key so its color follows its position in the sweep. */
 .listening-room :is(.sk-vinyl-player, .sk-vinyl-buttons .sk-button, .sk-vinyl-rack-list button, .sk-slider-housing input) {
   --sk-accent: var(--folio-key-cobalt-face);
@@ -41,12 +75,6 @@ html[data-professional-theme="dark"] .listening-room .sk-vinyl-player { --sk-vin
   --sk-accent-base: var(--folio-key-cobalt-base);
   --sk-accent-edge: var(--folio-key-cobalt-edge);
   --sk-ring: var(--folio-accent);
-}
-.listening-room .sk-vinyl-buttons .sk-button:not(.sk-primary) {
-  --sk-secondary: color-mix(in srgb, var(--folio-key-face), var(--folio-button-tone) 16%);
-  --sk-secondary-raised: color-mix(in srgb, var(--sk-secondary), white 6%);
-  --sk-secondary-base: color-mix(in srgb, var(--folio-key-base), var(--folio-button-tone) 21%);
-  --sk-edge: color-mix(in srgb, var(--folio-key-edge), var(--folio-button-tone) 46%);
 }
 .listening-room .sk-vinyl-rack-list button {
   background: color-mix(in srgb, var(--folio-key-face), var(--folio-button-tone) 12%);

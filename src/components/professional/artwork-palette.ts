@@ -19,7 +19,7 @@ const tintable = [
   ".folio-keycap", ".folio-section-indicator", ".folio-career-details",
   ".folio-career-card-header", ".folio-career-category", ".folio-contribution-readout",
   ".folio-contribution-swatch", ".folio-contact-actions", ".folio-contact-feedback",
-  ".folio-space-eyebrow",
+  ".folio-space-eyebrow", ".sk-vinyl-deck", ".sk-vinyl-rack",
 ].join(", ");
 
 function readPalette(element: HTMLElement) {
