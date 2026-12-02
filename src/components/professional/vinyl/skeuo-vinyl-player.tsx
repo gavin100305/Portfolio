@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
 import { SkeuoButton } from "./skeuo-button";
 import { SkeuoIcon } from "./skeuo-icons";
 import { SkeuoSlider } from "./skeuo-slider";
@@ -40,6 +40,8 @@ const needleTravel = 340;
 const armSwing = 720;
 const recordTravel = 700;
 const recordSettle = 55;
+const leadInAngle = 29;
+const runoutAngle = 44;
 
 function formatTime(seconds: number) {
   const elapsed = Math.max(0, Math.floor(seconds));
@@ -53,6 +55,9 @@ export function SkeuoVinylPlayer({ tracks, ...props }: SkeuoVinylPlayerProps) {
 }
 
 function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, takeNextTrack, hasQueuedTrack }: SkeuoVinylPlayerProps) {
+  const drag = useRef<{ id: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
+  const [cueAngle, setCueAngle] = useState<number | null>(null);
+  const [cueStart, setCueStart] = useState<{ angle: number; progress: number } | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const platter = useRef<HTMLDivElement>(null);
@@ -77,14 +82,19 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   const [spotifyStarting, setSpotifyStarting] = useState(false);
   const index = tracks.findIndex(record => record.id === track.id);
   const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
-  const needleDown = (playing || spotifyStarting) && (phase === "idle" || phase === "lower");
-  const hovering = (phase === "lift" && liftProgress !== null) || (phase === "cue" && (playing || spotifyStarting));
+  const needleDown = cueAngle === null && (playing || spotifyStarting) && (phase === "idle" || phase === "lower");
+  const hovering = cueAngle !== null || (phase === "lift" && liftProgress !== null) || (phase === "cue" && (playing || spotifyStarting));
+  const armProgress = phase === "lift" ? liftProgress ?? 0 : progress;
+  const remainingProgress = cueStart
+    ? Math.min(1, Math.max(0, (armProgress - cueStart.progress) / Math.max(.001, 1 - cueStart.progress)))
+    : armProgress;
+  const startAngle = cueStart?.angle ?? leadInAngle;
 
   useImperativeHandle(playerRef, () => ({
     playTrack(next) {
-      if (changing.current) return false;
+      if (changing.current || drag.current) return false;
       if (next.id !== track.id) selectTrack(next, true);
-      else if (!playing) togglePlayback();
+      else if (!playing && !spotifyStarting && !wantsPlayback.current) cuePlayback();
       return true;
     },
   }));
@@ -134,45 +144,112 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     });
   }
 
-  function cueSpotify(play: () => void) {
+  function cueSpotify(play: () => void, swing = armSwing) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       play();
       return;
     }
     changing.current = true;
     setSpotifyStarting(true);
-    setPhase("cue");
+    setPhase(swing ? "cue" : "lower");
     pending.current.push(
-      setTimeout(() => setPhase("lower"), armSwing),
       setTimeout(() => {
         changing.current = false;
         pending.current.length = 0;
         setPhase("idle");
         play();
-      }, armSwing + needleTravel),
+      }, swing + needleTravel),
     );
+    if (swing) pending.current.push(setTimeout(() => setPhase("lower"), swing));
   }
 
-  function togglePlayback() {
-    if (changing.current) return;
+  function cuePlayback(swing = armSwing) {
     if (track.src === undefined) {
       if (!spotifyOpen) {
         setSpotifyOpen(true);
-        cueSpotify(() => spotify.current?.play());
-      } else if (playing) spotify.current?.pause();
-      else if (spotify.current) cueSpotify(() => spotify.current?.play());
+        cueSpotify(() => spotify.current?.play(), swing);
+      } else if (spotify.current) cueSpotify(() => spotify.current?.play(), swing);
       else document.querySelector<HTMLIFrameElement>(".listening-spotify iframe")?.focus();
       return;
     }
     const media = audio.current;
     if (!media) return;
-    if (wantsPlayback.current) {
-      stop();
-      return;
-    }
     if (!media.getAttribute("src")) media.src = track.src;
     else if (media.error) media.load();
     start(media);
+  }
+
+  function pausePlayback() {
+    if (track.spotifyId) {
+      spotify.current?.pause();
+      setSpotifyStarting(false);
+    }
+    stop();
+  }
+
+  function togglePlayback() {
+    if (changing.current || drag.current) return;
+    if (playing || wantsPlayback.current || spotifyStarting) pausePlayback();
+    else cuePlayback();
+  }
+
+  function beginCue(event: PointerEvent<HTMLButtonElement>) {
+    if (changing.current || drag.current || event.button !== 0 || !event.isPrimary) return;
+    const tip = event.currentTarget.querySelector(".sk-vinyl-cartridge")?.getBoundingClientRect();
+    if (!tip) return;
+    drag.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      offsetX: tip.left + tip.width / 2 - event.clientX,
+      offsetY: tip.bottom - event.clientY,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    updateCue(event);
+  }
+
+  function updateCue(event: PointerEvent<HTMLButtonElement>) {
+    const held = drag.current;
+    const pivot = event.currentTarget.closest(".sk-vinyl-pivot")?.getBoundingClientRect();
+    const record = platter.current?.getBoundingClientRect();
+    if (!held || held.id !== event.pointerId || !pivot || !record) return;
+    const x = event.clientX + held.offsetX;
+    const y = event.clientY + held.offsetY;
+    const pivotX = pivot.left + pivot.width / 2;
+    const pivotY = pivot.top + pivot.height / 2;
+    const angle = Math.max(-9, Math.min(65, Math.atan2(pivotX - x, y - pivotY) * 180 / Math.PI));
+    setCueAngle(angle);
+    const centerX = record.left + record.width / 2;
+    const centerY = record.top + record.height / 2;
+    const armLength = event.currentTarget.offsetHeight;
+    const radians = angle * Math.PI / 180;
+    const tipX = pivotX - armLength * Math.sin(radians);
+    const tipY = pivotY + armLength * Math.cos(radians);
+    return {
+      angle,
+      landed: Math.hypot(x - centerX, y - centerY) <= record.width / 2
+        && Math.hypot(tipX - centerX, tipY - centerY) <= record.width / 2,
+    };
+  }
+
+  function finishCue(event: PointerEvent<HTMLButtonElement>, cancelled = false) {
+    const held = drag.current;
+    if (!held || held.id !== event.pointerId) return;
+    const moved = Math.hypot(event.clientX - held.x, event.clientY - held.y) > 4;
+    const drop = !cancelled && moved ? updateCue(event) : undefined;
+    drag.current = null;
+    setCueAngle(null);
+    if (!drop) {
+      if (!cancelled && !moved) togglePlayback();
+      return;
+    }
+    if (!drop.landed) {
+      setCueStart(null);
+      pausePlayback();
+      return;
+    }
+    setCueStart({ angle: drop.angle, progress });
+    if (!playing && !wantsPlayback.current && !spotifyStarting) cuePlayback(0);
   }
 
   function moveRecord(record: VinylTrack, incoming: boolean, onSettle: () => void) {
@@ -225,7 +302,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
 
   function selectTrack(nextTrack: VinylTrack, resume = wantsPlayback.current || playing) {
     const media = audio.current;
-    if (!media || changing.current || nextTrack.id === track.id) return;
+    if (!media || changing.current || drag.current || nextTrack.id === track.id) return;
     const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     changing.current = motion;
     pending.current.length = 0;
@@ -256,6 +333,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     }
 
     if (!motion) {
+      setCueStart(null);
       setTrack(nextTrack);
       setSpotifyOpen(resume && Boolean(nextTrack.spotifyId));
       return;
@@ -282,6 +360,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
 
     const insertRecord = () => {
       setFlight(undefined);
+      setCueStart(null);
       setTrack(nextTrack);
       setPhase("insert");
       moveRecord(nextTrack, true, cueRecord);
@@ -297,7 +376,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   }
 
   function advance(automatic = false) {
-    if (changing.current) return;
+    if (changing.current || drag.current) return;
     const queued = takeNextTrack?.();
     if (queued?.id === track.id) {
       const media = audio.current;
@@ -329,11 +408,13 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     if (Number.isFinite(state.duration)) setDuration(state.duration / 1000);
     if (spotifyStarted.current && !state.isBuffering && state.duration > 0 && state.position >= state.duration) {
       spotifyStarted.current = false;
-      advance(true);
+      onEnded();
     }
   }
 
   function onEnded() {
+    drag.current = null;
+    setCueAngle(null);
     advance(true);
   }
 
@@ -343,19 +424,21 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
       aria-label={label}
       className={`sk-vinyl-player ${className}`.trim()}
       data-phase={phase}
+      data-cue-drag={cueAngle !== null ? "" : undefined}
       data-needle={needleDown ? "down" : "up"}
       data-spinning={(playing || spotifyStarting) && (phase === "idle" || phase === "cue" || phase === "lower") ? "" : undefined}
       data-tonearm={hovering ? "hover" : needleDown ? "down" : "rest"}
       data-rack={tracks.length > 1 ? "present" : undefined}
       style={{
-        "--sk-vinyl-arm-progress": phase === "lift" ? liftProgress ?? 0 : progress,
+        "--sk-vinyl-drag-angle": cueAngle === null ? undefined : `${cueAngle}deg`,
+        "--sk-vinyl-playing-angle": `${startAngle + Math.max(0, runoutAngle - startAngle) * remainingProgress}deg`,
         "--sk-vinyl-needle-time": `${needleTravel}ms`,
         "--sk-vinyl-arm-time": `${armSwing}ms`,
         "--sk-vinyl-flight-time": `${recordTravel}ms`,
       } as CSSProperties}
     >
       <div ref={stage} className="sk-vinyl-stage">
-        <div className="sk-vinyl-deck" aria-hidden="true">
+        <div className="sk-vinyl-deck">
           <span className="sk-vinyl-platter-well" />
           <div className="sk-vinyl-platter">
             <div className="sk-vinyl-disc-carrier" ref={platter} key={track.id} data-in-flight={flight ? "" : undefined}>
@@ -367,10 +450,21 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
           <div className="sk-vinyl-pivot">
             <div className="sk-vinyl-arm">
               <span className="sk-vinyl-counterweight" />
-              <div className="sk-vinyl-arm-shaft">
+              <button
+                type="button"
+                className="sk-vinyl-arm-shaft"
+                aria-label={playing || spotifyStarting ? "Lift the needle" : "Lower the needle to play"}
+                disabled={phase !== "idle"}
+                onPointerDown={beginCue}
+                onPointerMove={updateCue}
+                onPointerUp={(event) => finishCue(event)}
+                onPointerCancel={(event) => finishCue(event, true)}
+                onLostPointerCapture={(event) => finishCue(event, true)}
+                onClick={(event) => { if (event.detail === 0) togglePlayback(); }}
+              >
                 <span className="sk-vinyl-tube" />
                 <span className="sk-vinyl-cartridge" />
-              </div>
+              </button>
             </div>
           </div>
           <span className="sk-vinyl-lamp" />
