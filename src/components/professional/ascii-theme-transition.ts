@@ -133,8 +133,15 @@ function collectGlyphs(shell: HTMLElement, width: number, height: number, parts:
   const add = (x: number, y: number, part: boolean, size: number) => {
     const i = glyphs.length;
     const angle = i * 2.39996;
-    const spread = part ? 12 + i % 7 * 5 : size * .38;
-    glyphs.push({ x, y, dx: Math.cos(angle) * spread, dy: Math.sin(angle) * spread, delay: i % 13 * .006, part, size });
+    const spread = part ? 12 + i % 7 * 5 : 7 + i % 11 * 2.4;
+    let dx = Math.cos(angle) * spread;
+    let dy = Math.sin(angle) * spread;
+    if (!part) {
+      // Let fragments near the viewport edge scatter back into view.
+      if (x + dx < 0 || x + dx > width) dx = -dx;
+      if (y + dy < 0 || y + dy > height) dy = -dy;
+    }
+    glyphs.push({ x, y, dx, dy, delay: i % 13 * .006, part, size });
   };
 
   // Rasterize the visible footprints so the characters take the place of each component.
@@ -292,7 +299,7 @@ export function prepareAsciiTheme(shell: HTMLElement, next: "dark" | "light") {
             const appear = ease(phase(progress - glyph.delay, breakupStart, breakupEnd));
             const settle = ease(phase(progress + glyph.delay, rebuildStart, rebuildEnd));
             const drift = appear * (1 - settle);
-            const opacity = Math.min(1, drift * (glyph.part ? 1.22 : 1));
+            const opacity = glyph.part ? Math.min(1, drift * 1.22) : appear * (1 - settle ** 2);
             context.globalAlpha = opacity * (.75 + index % 5 * .06);
             context.fillText(marks[index % marks.length],
               glyph.x + glyph.dx * drift, glyph.y + glyph.dy * drift);
