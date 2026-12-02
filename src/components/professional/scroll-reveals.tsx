@@ -1,5 +1,6 @@
 "use client";
 
+import { elaborateMotionDisabledQuery } from "./motion-preferences";
 import { useEffect } from "react";
 
 /** One entrance per section; final layout and drag positions remain authoritative. */
@@ -7,7 +8,7 @@ export function ScrollReveals() {
   useEffect(() => {
     const shell = document.querySelector<HTMLElement>(".professional-shell");
     if (!shell) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia(elaborateMotionDisabledQuery);
     if (motion.matches) return;
     const animations = new Set<Animation>();
     const pending = new Set<HTMLElement>();

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { createDuneAssembly } from "./dune-assembly";
 import { darkOpeningScene, lightOpeningScene } from "./artwork-scenes";
 
+import { touchMotionQuery } from "./motion-preferences";
+
 const assemblyDuration = 3900;
 
 function loadPlate(src: string) {
@@ -22,6 +24,12 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
     const host = scene.current, surface = canvas.current;
     if (!host || !surface) return;
     const slot = host.closest(".ascii-frame-slot")?.querySelector<HTMLElement>(".ascii-stage-slot") ?? host;
+    // Touch devices can show the original poster without running the glyph renderer.
+    if (matchMedia(touchMotionQuery).matches) {
+      assembled.current = true;
+      host.dataset.assembly = "complete";
+      return;
+    }
     const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false, disposed = false;

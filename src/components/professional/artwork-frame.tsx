@@ -7,6 +7,7 @@ import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type
 import { PageArtworkSelection } from "./page-artwork-palette";
 import { DuneArtwork } from "./dune-artwork";
 import { ScenicArtwork } from "./scenic-artwork";
+import { touchMotionQuery } from "./motion-preferences";
 
 type Display = {
   active: ArtworkId;
@@ -89,16 +90,21 @@ export function ArtworkFrame() {
       return;
     }
 
-    if (sequence > 0) {
+    const touch = matchMedia(touchMotionQuery).matches;
+    if (sequence > 0 || touch) {
       const outgoingLayer = stage?.querySelector<HTMLElement>('[data-artwork-layer="outgoing"]');
       const timeline = gsap.timeline({ paused: true, onComplete });
       const transition = gsap.context(() => {
-        gsap.set(incoming, { opacity: 0, xPercent: 4.2 * reveal.direction, scale: 1.12 });
-        timeline.to(incoming, { opacity: 1, duration: .58, ease: "sine.inOut" }, .04);
-        timeline.to(incoming, { xPercent: 0, scale: 1, duration: .8, ease: "power3.out" }, 0);
-        if (outgoingLayer) timeline.to(outgoingLayer, {
-          xPercent: -2.4 * reveal.direction, scale: 1.065, duration: .72, ease: "sine.inOut",
-        }, 0);
+        if (touch) {
+          timeline.fromTo(incoming, { opacity: 0 }, { opacity: 1, duration: .28, ease: "sine.inOut" });
+        } else {
+          gsap.set(incoming, { opacity: 0, xPercent: 4.2 * reveal.direction, scale: 1.12 });
+          timeline.to(incoming, { opacity: 1, duration: .58, ease: "sine.inOut" }, .04);
+          timeline.to(incoming, { xPercent: 0, scale: 1, duration: .8, ease: "power3.out" }, 0);
+          if (outgoingLayer) timeline.to(outgoingLayer, {
+            xPercent: -2.4 * reveal.direction, scale: 1.065, duration: .72, ease: "sine.inOut",
+          }, 0);
+        }
       });
       const poster = incoming.querySelector("img");
       const begin = () => { timeline.play(); };

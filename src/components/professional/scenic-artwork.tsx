@@ -7,6 +7,8 @@ import { createPondSwim } from "./artwork-pond";
 import { scenicArtworks, type ScenicId } from "./artwork-scenes";
 import { createArtworkSurface } from "./artwork-water";
 
+import { touchMotionQuery } from "./motion-preferences";
+
 const width = 1000;
 const height = 562.5;
 const pondSources = [
@@ -39,6 +41,7 @@ export function ScenicArtwork({ id, active }: { id: ScenicId; active: boolean })
 
     const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const touch = matchMedia(touchMotionQuery).matches;
     const gust = new Float32Array(4);
     let life: HTMLImageElement[] = [];
     let plate: HTMLImageElement | undefined;
@@ -100,16 +103,17 @@ export function ScenicArtwork({ id, active }: { id: ScenicId; active: boolean })
 
     function tick(_time: number, delta: number) {
       throttle += Math.min(delta, 48);
-      if (!pond && !snowfall && throttle < 30) return;
+      if ((touch || (!pond && !snowfall)) && throttle < 30) return;
       elapsed += throttle / 1000;
       throttle = 0;
       draw();
     }
 
     function sync() {
+      const layerState = host.closest(".artwork-layer")?.getAttribute("data-artwork-layer");
       const shouldRun = ready && visible && !document.hidden
         && !reduced.matches && root.dataset.folioIntro !== "pending"
-        && host.closest(".artwork-layer")?.getAttribute("data-artwork-layer") !== "outgoing";
+        && (touch ? layerState === "current" : layerState !== "outgoing");
       if (shouldRun === running) return;
       running = shouldRun;
       if (running) gsap.ticker.add(tick);
@@ -117,11 +121,11 @@ export function ScenicArtwork({ id, active }: { id: ScenicId; active: boolean })
     }
 
     function resize() {
-      const bounds = host.getBoundingClientRect();
-      if (!bounds.width || !bounds.height) return;
-      const ratio = Math.min(devicePixelRatio || 1, 1.65);
-      const pixelWidth = Math.round(bounds.width * ratio);
-      const pixelHeight = Math.round(bounds.height * ratio);
+      const { clientWidth, clientHeight } = host;
+      if (!clientWidth || !clientHeight) return;
+      const ratio = Math.min(devicePixelRatio || 1, touch ? 1 : 1.65);
+      const pixelWidth = Math.round(clientWidth * ratio);
+      const pixelHeight = Math.round(clientHeight * ratio);
       if (overlay.width !== pixelWidth || overlay.height !== pixelHeight) {
         overlay.width = waterCanvas.width = pixelWidth;
         overlay.height = waterCanvas.height = pixelHeight;
@@ -166,11 +170,11 @@ export function ScenicArtwork({ id, active }: { id: ScenicId; active: boolean })
           reflectionImage = reflections;
           life = fish;
           const composition = document.createElement("canvas");
-          composition.width = 1024;
-          composition.height = 576;
+          composition.width = touch ? 512 : 1024;
+          composition.height = touch ? 288 : 576;
           underwater = composition.getContext("2d");
           if (underwater) {
-            underwater.setTransform(1024 / width, 0, 0, 576 / height, 0, 0);
+            underwater.setTransform(composition.width / width, 0, 0, composition.height / height, 0, 0);
             surface = createArtworkSurface(waterCanvas, composition, base, reflections);
             if (surface) waterCanvas.dataset.ready = "true";
           }

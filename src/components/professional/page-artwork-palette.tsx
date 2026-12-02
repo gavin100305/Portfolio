@@ -1,5 +1,6 @@
 "use client";
 
+import { elaborateMotionDisabledQuery } from "./motion-preferences";
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { animatePalette, snapshotPalette } from "./artwork-palette";
 import { openingArtwork, type ArtworkId } from "./artwork-scenes";
@@ -25,7 +26,7 @@ export function PageArtworkPalette({ children, revealOnEntry = false }: { childr
   function selectArtwork(scene: ArtworkId) {
     if (scene === artwork) return;
     const shell = marker.current?.closest<HTMLElement>(".professional-shell");
-    if (shell) previousPalette.current = snapshotPalette(shell, artwork);
+    if (shell && !matchMedia(elaborateMotionDisabledQuery).matches) previousPalette.current = snapshotPalette(shell, artwork);
     setArtwork(scene);
   }
 
@@ -35,7 +36,7 @@ export function PageArtworkPalette({ children, revealOnEntry = false }: { childr
     const shell = element?.closest<HTMLElement>(".professional-shell");
     previousPalette.current = null;
     if (!element || !shell) return;
-    if (!previous && revealOnEntry && artwork !== openingArtwork && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!previous && revealOnEntry && artwork !== openingArtwork && !matchMedia(elaborateMotionDisabledQuery).matches) {
       // Read the opening palette before paint so the inherited scene can sweep in on this page.
       element.dataset.folioArtwork = openingArtwork;
       previous = snapshotPalette(shell, openingArtwork);

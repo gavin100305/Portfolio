@@ -1,5 +1,6 @@
 "use client";
 
+import { elaborateMotionDisabledQuery } from "./motion-preferences";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { prepareAsciiTheme } from "./ascii-theme-transition";
 
@@ -41,7 +42,7 @@ export function ThemeToggle() {
       manuallyChanged.current = true;
       try { localStorage.setItem("gavin:professional-theme", next); } catch {}
     };
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia(elaborateMotionDisabledQuery);
     if (typeof document.startViewTransition !== "function" || motion.matches) {
       apply();
       return;

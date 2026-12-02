@@ -1,3 +1,4 @@
+import { elaborateMotionDisabledQuery } from "./motion-preferences";
 import type { ArtworkId } from "./artwork-scenes";
 
 const duration = 6000;
@@ -39,7 +40,7 @@ export function snapshotPalette(shell: HTMLElement, scene: ArtworkId) {
 }
 
 export function animatePalette(shell: HTMLElement, previous: ReturnType<typeof snapshotPalette>) {
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const motion = matchMedia(elaborateMotionDisabledQuery);
   if (motion.matches) return;
 
   const destination = readPalette(shell);

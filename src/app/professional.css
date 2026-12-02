@@ -756,6 +756,28 @@ html[data-professional-theme="dark"] .folio-keycap[data-tone="neutral"] .folio-t
 .folio-tech:has(:focus-visible) .folio-key-track,
 .folio-keyboard:hover .folio-key-track { animation-play-state: paused; }
 @keyframes folio-tools-scroll { to { transform: translateX(-50%); } }
+@media (hover: none) and (pointer: coarse) {
+  .folio-contour-masks path { animation: none; stroke-dashoffset: 0; }
+  .artwork-dunes:is([data-assembly="pending"], [data-assembly="running"]) .dunes-poster { opacity: 1; }
+  .folio-project-handle { touch-action: pan-y; }
+  .folio-project-dialog {
+    width: var(--preview-width);
+    height: var(--preview-height);
+    transform: translateY(8px);
+    opacity: 0;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+  .folio-project-dialog[data-entered="true"] { opacity: 1; }
+  .folio-project-dialog[data-closing="true"],
+  .folio-project-dialog::backdrop { transition-duration: 180ms; }
+  .folio-project-dialog .folio-preview-cover { display: none; }
+  .folio-project-dialog[data-entered="true"] .folio-preview-content { transition: none; }
+  .folio-album-index button, .folio-album-index button span { transition-property: background-color; }
+  .folio-keyboard { mask-image: none; }
+  .folio-key-row { overflow-x: auto; overscroll-behavior-x: contain; }
+  .folio-key-track { animation: none; }
+  .folio-key-group[aria-hidden="true"] { display: none; }
+}
 @media (max-width: 639px) {
   .folio-keycap { width: 130px; height: 58px; }
 }
