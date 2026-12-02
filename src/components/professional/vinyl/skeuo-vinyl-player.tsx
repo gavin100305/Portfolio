@@ -74,10 +74,11 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
   const [spotifyOpen, setSpotifyOpen] = useState(false);
+  const [spotifyStarting, setSpotifyStarting] = useState(false);
   const index = tracks.findIndex(record => record.id === track.id);
   const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
-  const needleDown = playing && (phase === "idle" || phase === "lower");
-  const hovering = (phase === "lift" && liftProgress !== null) || (phase === "cue" && playing);
+  const needleDown = (playing || spotifyStarting) && (phase === "idle" || phase === "lower");
+  const hovering = (phase === "lift" && liftProgress !== null) || (phase === "cue" && (playing || spotifyStarting));
 
   useImperativeHandle(playerRef, () => ({
     playTrack(next) {
@@ -133,12 +134,33 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     });
   }
 
+  function cueSpotify(play: () => void) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      play();
+      return;
+    }
+    changing.current = true;
+    setSpotifyStarting(true);
+    setPhase("cue");
+    pending.current.push(
+      setTimeout(() => setPhase("lower"), armSwing),
+      setTimeout(() => {
+        changing.current = false;
+        pending.current.length = 0;
+        setPhase("idle");
+        play();
+      }, armSwing + needleTravel),
+    );
+  }
+
   function togglePlayback() {
     if (changing.current) return;
     if (track.src === undefined) {
-      if (!spotifyOpen) setSpotifyOpen(true);
-      else if (playing) spotify.current?.pause();
-      else if (spotify.current) spotify.current.play();
+      if (!spotifyOpen) {
+        setSpotifyOpen(true);
+        cueSpotify(() => spotify.current?.play());
+      } else if (playing) spotify.current?.pause();
+      else if (spotify.current) cueSpotify(() => spotify.current?.play());
       else document.querySelector<HTMLIFrameElement>(".listening-spotify iframe")?.focus();
       return;
     }
@@ -216,6 +238,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     media.pause();
     spotify.current?.pause();
     spotifyStarted.current = false;
+    setSpotifyStarting(false);
     setSpotifyOpen(false);
     setElapsed(0);
     setDuration(0);
@@ -241,6 +264,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     const cueRecord = () => {
       setFlight(undefined);
       setPhase("cue");
+      setSpotifyStarting(resume && Boolean(nextTrack.spotifyId));
       pending.current.push(
         setTimeout(() => setPhase("lower"), armSwing),
         setTimeout(() => {
@@ -296,7 +320,10 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
   function onSpotifyPlayback(state: SpotifyPlayback) {
     if (changing.current) return;
     const active = !state.isPaused && !state.isBuffering;
-    if (active) spotifyStarted.current = true;
+    if (active) {
+      setSpotifyStarting(false);
+      spotifyStarted.current = true;
+    }
     setPlaying(active);
     if (Number.isFinite(state.position)) setElapsed(state.position / 1000);
     if (Number.isFinite(state.duration)) setDuration(state.duration / 1000);
@@ -317,6 +344,7 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
       className={`sk-vinyl-player ${className}`.trim()}
       data-phase={phase}
       data-needle={needleDown ? "down" : "up"}
+      data-spinning={(playing || spotifyStarting) && (phase === "idle" || phase === "cue" || phase === "lower") ? "" : undefined}
       data-tonearm={hovering ? "hover" : needleDown ? "down" : "rest"}
       data-rack={tracks.length > 1 ? "present" : undefined}
       style={{
@@ -444,7 +472,8 @@ function Turntable({ tracks, label = "Vinyl player", className = "", playerRef, 
     </section>
     {track.spotifyId && <div className="listening-spotify">
       {spotifyOpen && <SpotifyEmbed key={track.spotifyId} id={track.spotifyId} title={track.title}
-        controller={spotify} onPlayback={onSpotifyPlayback} />}
+        controller={spotify} onPlayback={onSpotifyPlayback}
+        onReady={() => { if (!changing.current) spotify.current?.play(); }} />}
       <a href={`https://open.spotify.com/track/${track.spotifyId}`} target="_blank" rel="noopener noreferrer"
         className="folio-text-link listening-spotify-link" aria-label={`Open ${track.title} in Spotify`}>
         <Image className="listening-spotify-logo-light" src="/images/spotify-logo-black.svg" alt="" width={70} height={19} />
