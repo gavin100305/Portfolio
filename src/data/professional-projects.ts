@@ -8,9 +8,9 @@ function existing(id: string, image: string): GalleryProject {
   return { ...project, image, lightImage: image.replace(".webp", "-light.webp") };
 }
 
-// Live homepages captured October 18, 2026; details checked against the linked repositories.
+// Live homepage captures and details checked against the linked projects.
 export const galleryProjects: readonly GalleryProject[] = [
-  existing("draft-xi", "/projects/draft-xi.webp"),
+  existing("rowgrain", "/projects/rowgrain.webp"),
   existing("skeuomorphism-ui", "/projects/skeuomorphism-ui.webp"),
   existing("money-council", "/projects/money-council.webp"),
   {

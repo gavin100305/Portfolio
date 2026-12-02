@@ -11,7 +11,11 @@ Screenshots are authentic captures of each project's public homepage. Portfolio 
 - Zenith: https://zenith-sos.vercel.app/ — public homepage is light-only; reuse this real capture in both portfolio themes.
 - InfluenceIQ: https://influenceiq-nine.vercel.app/ — public homepage is dark-only; reuse this real capture in both portfolio themes.
 
-The existing paired screenshots for Draft XI, City Pulse, Money Council, NoMoreProxies, and Pashu Pehchan remain in use.
+The existing paired screenshots for City Pulse, Money Council, NoMoreProxies, and Pashu Pehchan remain in use.
 
 - Vathavaran: https://vathavaran-variable.vercel.app/ — dark and light.
 - TISD: https://tisd-backend-3-w6k4.onrender.com — dark-only; listed last. Uses the screenshot supplied by the user in both portfolio themes.
+
+## Added December 3, 2026
+
+- Rowgrain: https://rowgrain.vercel.app/ — dark and light captures from the project's GitHub documentation.

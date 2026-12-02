@@ -43,10 +43,11 @@ export const projects: readonly Project[] = [
   },
 
   {
-    id: "draft-xi", name: "Draft XI", category: "Football career-mode game", visual: "football", featured: true, collection: "Games",
-    summary: "Build a squad across football eras, shape its tactics, and take it through a career where every draft decision carries forward.",
-    highlights: ["Club-and-season drafting with squad budgets and tactical profiles.", "Mid-season transfers, player development, and multi-season progression."],
-    technologies: ["Next.js", "Football", "Browser game"], deployment: "https://draft-xi-football.vercel.app/",
+    id: "rowgrain", name: "Rowgrain", category: "Browser-based data exploration", visual: "analytics", featured: true, collection: "AI & data",
+    summary: "Explore CSV, Excel, and ZIP datasets in the browser, from a first look at data quality to interactive charts and the rows behind them.",
+    highlights: ["A Web Worker profiles the full file for missing values, inferred types, and duplicate rows.", "Explore charts and image samples, then turn measured findings into a handoff with Agent Prompt."],
+    technologies: ["Next.js", "TypeScript", "Web Workers", "D3"], repository: "https://github.com/gavin100305/rowgrain",
+    deployment: "https://rowgrain.vercel.app/",
   },
   {
     id: "zenith", name: "Zenith", category: "AI-powered career platform", visual: "career", featured: true,
