@@ -88,12 +88,12 @@ Each page has a persistent **Return to station** button. Existing URLs (`/#proje
 
 ### Updating content
 
-- `src/data/portfolio-content.ts`: biography, education, experience, skills, achievements, and the curated project list. Personal facts come from Gavin's supplied CV; additional projects come from public repositories and the user-provided Draft XI site. Keep project descriptions factual, distinguish team contributions, and check outbound links before adding them.
+- `src/data/portfolio-content.ts`: biography, education, experience, skills, achievements, and the curated project list. Personal facts come from Gavin's supplied CV; additional projects come from public repositories and the user-provided Rowgrain site. Keep project descriptions factual, distinguish team contributions, and check outbound links before adding them.
 - `src/data/sections.ts`: section identifiers, labels, and room names. These also drive station links; keep IDs stable for shared URLs.
 - `src/components/portfolio-page.tsx`: full-screen shell and section layouts. `portfolio-illustrations.tsx` retains the original project artwork; `section-hero-art.tsx` supplies six original station-instrument illustrations for the page headers. Project screenshots are not used.
 - `src/app/portfolio-pages.css`: scoped page palette, responsive layouts, frames, and animation. These styles do not recolor the exploration map.
 
-Ten selected projects include Draft XI, Zenith, Money Council, InfluenceIQ, Neurolytics, TISD, EcoScan, Pashu Pehchan, NourishNet, and Vathavaran Variables. Source links are included where known. Draft XI has a verified live link but no supplied repository link. EcoScan and Vathavaran Variables currently link only to source because their listed deployments returned 404 during review. The contact page uses email, GitHub, and the user-confirmed LinkedIn URL. Phone numbers and the original CV PDF are intentionally not published.
+Selected projects include Rowgrain, Zenith, Money Council, InfluenceIQ, Neurolytics, TISD, EcoScan, Pashu Pehchan, NourishNet, and Vathavaran Variables. Source links are included where known. Rowgrain links to its live site and GitHub repository. EcoScan and Vathavaran Variables currently link only to source because their listed deployments returned 404 during review. The contact page uses email, GitHub, and the user-confirmed LinkedIn URL. Phone numbers and the original CV PDF are intentionally not published.
 
 ### Technology entries and GitHub activity
 
