@@ -1,11 +1,12 @@
-// page = CSS viewport size, height of the advancing front, night flag.
+// page = CSS viewport size and night flag.
 // The reflection texture supplies multiple scales of wind-driven waves.
 export const pondSurface = `
 precision highp float;
 varying vec2 uv;
 uniform sampler2D floorPhoto, koiLayer, surfacePhoto, normals;
 uniform float time;
-uniform vec4 page;
+uniform vec3 page, spillPool;
+uniform vec4 spillOrigin;
 
 float relief(vec2 p) {
   return texture2D(surfacePhoto, abs(mod(p, 2.) - 1.)).r;
@@ -13,7 +14,7 @@ float relief(vec2 p) {
 
 void main() {
   vec2 px = uv * page.xy;
-  float night = page.w;
+  float night = page.z;
   float t = time;
   vec2 current = vec2(sin(px.y*.013+t*.7), cos(px.x*.009-t*.48));
   vec2 p = (px + current*12.) / vec2(680.,370.);
@@ -24,10 +25,19 @@ void main() {
   vec2 tap = (texture2D(normals,uv).rg * 255. - 128.) / 128.;
   slope += tap*.9;
 
-  // Slower long swells carry fine capillary waves and broken reflections.
-  float front = page.z + 10.*sin(px.x*.009+t*1.7) + 5.*sin(px.x*.021-t*2.1)
-              + (relief(vec2(px.x*.003-t*.055,t*.082))-.5)*17.;
-  float depth = px.y - front;
+  // The falling stream widens under the frame, feeding the pool below.
+  vec2 source = spillOrigin.xy;
+  float down = px.y - source.y;
+  float center = source.x + 12.*sin(down*.02-t*3.)*clamp(down/100.,0.,1.);
+  float head = spillOrigin.z - px.y;
+  float tip = sqrt(clamp(head/30.,0.,1.));
+  float edge = (spillOrigin.w + max(0.,down)*.14)*tip - abs(px.x-center);
+  float stream = min(min(edge,down),head);
+  float across = (px.x-source.x)/max(1.,spillPool.y);
+  float front = spillPool.x - spillPool.z*(1.-.075*across*across)
+              + 5.*sin(across*12.+t*2.) + 4.*sin(px.x*.02-t*2.1) + (swell-.5)*12.;
+  float pool = min(spillPool.y-abs(px.x-source.x),px.y-front);
+  float depth = max(stream,pool);
   if (depth < -1.) { gl_FragColor = vec4(0.); return; }
   float lip = exp(-abs(depth)*.09);
   slope.y += lip*(.5 + light*.3);
@@ -51,8 +61,8 @@ void main() {
   // Translucent meniscus with a thin sunward edge and a softer trough.
   water -= lip*(.24+.09*swell);
   water += .041*cos(depth*.45+light*3.)*exp(-abs(depth)*.061);
-  water += exp(-abs(depth-1.6)*.72)*(.29 + light*.46);
-  float alpha = smoothstep(-1.,1.,depth);
+  water += exp(-abs(depth-1.6)*.5)*(.18 + light*.32);
+  float alpha = smoothstep(-1.,2.,depth);
   gl_FragColor = vec4(water*alpha,alpha);
 }
 `;

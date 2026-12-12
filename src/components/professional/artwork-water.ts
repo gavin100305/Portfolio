@@ -1,3 +1,5 @@
+import type { PondSpill } from "./pond-spill";
+
 // Texture coordinates run from the upper left, like the photograph and pointer.
 const vertex = `
 attribute vec2 position;
@@ -134,12 +136,18 @@ export function createArtworkSurface(
   gl.uniform1i(gl.getUniformLocation(program, "normals"), 3);
   const clock = gl.getUniformLocation(program, "time");
   const page = gl.getUniformLocation(program, "page");
+  const spillOrigin = gl.getUniformLocation(program, "spillOrigin");
+  const spillPool = gl.getUniformLocation(program, "spillPool");
   let gridWidth = 0, gridHeight = 0;
   let fishWidth = fish.width, fishHeight = fish.height;
 
   return {
-    draw(flow: { normals: ImageData }, time: number, waterline = 0, dark = false) {
-      if (page) gl.uniform4f(page, canvas.clientWidth, canvas.clientHeight, waterline, Number(dark));
+    draw(flow: { normals: ImageData }, time: number, spill?: PondSpill, dark = false) {
+      if (spill) {
+        gl.uniform3f(page, canvas.clientWidth, canvas.clientHeight, Number(dark));
+        gl.uniform4f(spillOrigin, spill.x, spill.y, spill.head, spill.throat);
+        gl.uniform3f(spillPool, spill.bottom, spill.spreadRadius, spill.poolDepth);
+      }
       gl.uniform1f(clock, time);
       gl.viewport(0, 0, canvas.width, canvas.height);
       if (fish.width !== fishWidth || fish.height !== fishHeight) {

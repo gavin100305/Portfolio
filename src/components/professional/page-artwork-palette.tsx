@@ -10,18 +10,29 @@ type ArtworkSelection = { artwork: ArtworkId; selectArtwork: (scene: ArtworkId) 
 
 const defaultSelection: ArtworkSelection = { artwork: openingArtwork, selectArtwork: () => {} };
 const SharedArtworkSelection = createContext(defaultSelection);
-export const PageArtworkSelection = createContext(defaultSelection);
+type PondGlass = "intact" | "cracked" | "fractured" | "broken" | "repairing";
+const nextGlass: Record<PondGlass, PondGlass> = {
+  intact: "cracked",
+  cracked: "fractured",
+  fractured: "broken",
+  broken: "repairing",
+  repairing: "repairing",
+};
+export const PageArtworkSelection = createContext<ArtworkSelection & {
+  glass: PondGlass;
+  toggleGlass: () => void;
+}>({ ...defaultSelection, glass: "intact", toggleGlass: () => {} });
 
 export function ArtworkSelectionProvider({ children }: { children: ReactNode }) {
   const [artwork, setArtwork] = useState<ArtworkId>(openingArtwork);
   return <SharedArtworkSelection.Provider value={{ artwork, selectArtwork: setArtwork }}>
-    <PondWater active={artwork === "pond"} />
     {children}
   </SharedArtworkSelection.Provider>;
 }
 
 export function PageArtworkPalette({ children, revealOnEntry = false }: { children: ReactNode; revealOnEntry?: boolean }) {
   const { artwork, selectArtwork: setArtwork } = useContext(SharedArtworkSelection);
+  const [glass, setGlass] = useState<PondGlass>("intact");
   const marker = useRef<HTMLSpanElement>(null);
   const previousPalette = useRef<ReturnType<typeof snapshotPalette> | null>(null);
 
@@ -29,6 +40,7 @@ export function PageArtworkPalette({ children, revealOnEntry = false }: { childr
     if (scene === artwork) return;
     const shell = marker.current?.closest<HTMLElement>(".professional-shell");
     if (shell && !matchMedia(elaborateMotionDisabledQuery).matches) previousPalette.current = snapshotPalette(shell, artwork);
+    setGlass("intact");
     setArtwork(scene);
   }
 
@@ -47,9 +59,15 @@ export function PageArtworkPalette({ children, revealOnEntry = false }: { childr
     if (previous) return animatePalette(shell, previous);
   }, [artwork, revealOnEntry]);
 
-  return <PageArtworkSelection.Provider value={{ artwork, selectArtwork }}>
+  return <PageArtworkSelection.Provider value={{
+    artwork, selectArtwork, glass,
+    toggleGlass: () => setGlass(previous => nextGlass[previous]),
+  }}>
     <span ref={marker} data-folio-artwork={artwork} hidden />
-    <PondWater active={artwork === "pond"} />
+    <PondWater
+      active={artwork === "pond" && glass === "broken"}
+      onDrained={() => setGlass(previous => previous === "repairing" ? "intact" : previous)}
+    />
     {children}
   </PageArtworkSelection.Provider>;
 }

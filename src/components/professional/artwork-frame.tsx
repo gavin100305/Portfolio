@@ -15,6 +15,14 @@ type Display = {
   reveal: { sequence: number; direction: -1 | 1 } | null;
 };
 
+const glassLabels = {
+  intact: "Don’t break the glass",
+  cracked: "It’s starting to crack. Tap again",
+  fractured: "One more tap",
+  broken: "Fix frame",
+  repairing: "Fixing frame…",
+};
+
 function subscribeToTheme(change: () => void) {
   const observer = new MutationObserver(change);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-professional-theme"] });
@@ -24,7 +32,7 @@ function subscribeToTheme(change: () => void) {
 export function ArtworkFrame() {
   const light = useSyncExternalStore(subscribeToTheme,
     () => document.documentElement.dataset.professionalTheme !== "dark", () => false);
-  const { artwork, selectArtwork: selectPageArtwork } = useContext(PageArtworkSelection);
+  const { artwork, selectArtwork: selectPageArtwork, glass, toggleGlass } = useContext(PageArtworkSelection);
   const [display, setDisplay] = useState<Display>({
     active: artwork, outgoing: null, reveal: artwork === "desk" ? null : { sequence: 0, direction: 1 },
   });
@@ -158,7 +166,7 @@ export function ArtworkFrame() {
     };
   }, [reveal]);
 
-  return <figure className="artwork-frame">
+  return <figure className="artwork-frame" data-pond-glass={active === "pond" ? glass : undefined}>
     <div className="ascii-frame-slot">
       <div className="ascii-stage-slot" aria-hidden="true" />
       <div className="ascii-art-frame">
@@ -180,8 +188,17 @@ export function ArtworkFrame() {
           >
             <ScenicArtwork id={artwork} active={artwork === active} />
           </div>)}
+          {active === "pond" && <svg className="artwork-glass-crack" viewBox="0 0 700 394" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M350 394l-9-27 12-32-21-38" />
+            <path pathLength="1" d="M332 297l10-40-23-36m22 146-31-18-18-32-25-8m86 26 35-22 15-33 34-16" />
+            <path pathLength="1" d="M342 257l21-27 6-39m-37 106-43-14-18-21m117 51 37-11 19 9m-7-47 13-28" />
+          </svg>}
         </div>
       </div>
+      {active === "pond" && <button type="button" className="artwork-glass-control"
+        aria-disabled={glass === "repairing"}
+        onClick={() => { if (glass !== "repairing") toggleGlass(); }}
+      ><span aria-live="polite">{glassLabels[glass]}</span></button>}
     </div>
     <figcaption className="artwork-caption">
       <div className="artwork-controls" role="group" aria-label="Choose artwork" onKeyDown={handleArrowKey}>

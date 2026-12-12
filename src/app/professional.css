@@ -1383,3 +1383,71 @@ html[data-pond-transition]::view-transition-new(root) {
 }
 html[data-pond-transition] .professional-shell,
 html[data-pond-transition] .professional-shell * { transition: none !important; }
+
+.artwork-frame[data-pond-glass] .ascii-stage {
+  background: linear-gradient(160deg, var(--folio-frame-lower), var(--folio-surface));
+}
+
+.artwork-frame:is([data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-layer {
+  clip-path: inset(var(--pond-empty, 0%) 0 0);
+}
+
+.ascii-stage .artwork-glass-crack {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: #eefbffdc;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  filter: drop-shadow(1px 1px 1px #092532e0);
+}
+
+.artwork-glass-crack path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 160ms ease-out;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-pond-glass]:not([data-pond-glass="intact"]) .artwork-glass-crack path:first-child,
+:is([data-pond-glass="fractured"], [data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-glass-crack path:nth-child(2),
+:is([data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-glass-crack path:nth-child(3) {
+  stroke-dashoffset: 0;
+}
+
+.artwork-glass-control {
+  position: absolute;
+  z-index: 3;
+  inset: var(--folio-art-inset);
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding: 7px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.artwork-glass-control > span {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid #d8f3ff45;
+  border-radius: 6px;
+  background: #092730e8;
+  color: #effaff;
+  font: 500 11px/1.25 var(--font-folio-mono, monospace);
+  box-shadow: 0 2px 8px #04192145;
+}
+.artwork-glass-control:hover > span, .artwork-glass-control:focus-visible > span { background: #144654; }
+.artwork-glass-control[aria-disabled="true"] { cursor: progress; }
+.artwork-frame:is([data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-glass-control {
+  inset: auto auto 12px 50%;
+  translate: -50% 0;
+  min-height: 44px;
+  padding: 0;
+  white-space: nowrap;
+}

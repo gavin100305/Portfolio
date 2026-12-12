@@ -43,7 +43,7 @@ export function ThemeToggle() {
       try { localStorage.setItem("gavin:professional-theme", next); } catch {}
     };
     const shell = event.currentTarget.closest<HTMLElement>(".professional-shell");
-    const pond = shell?.querySelector(':scope > [data-folio-artwork="pond"]');
+    const pond = shell?.querySelector(":scope > .folio-pond[data-filled]");
     const motion = window.matchMedia(pond ? "(prefers-reduced-motion: reduce)" : elaborateMotionDisabledQuery);
     if (typeof document.startViewTransition !== "function" || motion.matches) {
       apply();
