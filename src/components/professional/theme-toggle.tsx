@@ -42,13 +42,43 @@ export function ThemeToggle() {
       manuallyChanged.current = true;
       try { localStorage.setItem("gavin:professional-theme", next); } catch {}
     };
-    const motion = window.matchMedia(elaborateMotionDisabledQuery);
+    const shell = event.currentTarget.closest<HTMLElement>(".professional-shell");
+    const pond = shell?.querySelector(':scope > [data-folio-artwork="pond"]');
+    const motion = window.matchMedia(pond ? "(prefers-reduced-motion: reduce)" : elaborateMotionDisabledQuery);
     if (typeof document.startViewTransition !== "function" || motion.matches) {
       apply();
       return;
     }
 
-    const shell = event.currentTarget.closest<HTMLElement>(".professional-shell");
+    if (pond) {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const x = bounds.left + bounds.width / 2;
+      const y = bounds.top + bounds.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      busy.current = true;
+      setChanging(true);
+      root.dataset.pondTransition = "";
+      root.style.setProperty("--pond-origin", `${x}px ${y}px`);
+      root.style.setProperty("--pond-reach", `${radius + 100}px`);
+      const skip = () => cancelTransition.current?.();
+      try {
+        const transition = document.startViewTransition(apply);
+        cancelTransition.current = () => transition.skipTransition();
+        motion.addEventListener("change", skip, { once: true });
+        await transition.finished;
+      } catch {
+        apply();
+      } finally {
+        motion.removeEventListener("change", skip);
+        delete root.dataset.pondTransition;
+        root.style.removeProperty("--pond-origin");
+        root.style.removeProperty("--pond-reach");
+        cancelTransition.current = undefined;
+        busy.current = false;
+        setChanging(false);
+      }
+      return;
+    }
     const glyphs = shell && prepareAsciiTheme(shell, next);
     if (!shell || !glyphs) {
       apply();

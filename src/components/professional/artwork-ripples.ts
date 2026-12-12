@@ -20,6 +20,18 @@ export function createPondRipples(worldWidth = 1000, worldHeight = 562.5, width 
     }
   }
 
+  // A tap depresses a small patch of water. The displaced volume spreads
+  // and interacts with earlier taps through the same solver as a koi wake.
+  function drop(x: number, y: number) {
+    const cx = x * scale, cy = y * scale;
+    for (let j = Math.max(1, Math.floor(cy - 5)); j <= Math.min(height - 2, cy + 5); j++) {
+      for (let i = Math.max(1, Math.floor(cx - 5)); i <= Math.min(width - 2, cx + 5); i++) {
+        const d = ((i - cx) ** 2 + (j - cy) ** 2) / 3.5;
+        velocity[j * width + i] -= .88 * (1 - d) * Math.exp(-d);
+      }
+    }
+  }
+
   function advance(time: number, disturb: (t: number, dt: number) => void) {
     const dt = 1 / 60;
     while (clock + dt <= time) {
@@ -41,5 +53,5 @@ export function createPondRipples(worldWidth = 1000, worldHeight = 562.5, width 
       pixels[i*4+3] = 255;
     }
   }
-  return { push, advance, normals };
+  return { push, drop, advance, normals };
 }

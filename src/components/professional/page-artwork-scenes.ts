@@ -25,15 +25,15 @@ function noise(seed: number) {
 }
 
 export function makePagePond(images: HTMLImageElement[], view: ArtworkViewport): PageScene {
-  const scale = .72;
+  const scale = view.width < 800 ? .58 : 1;
   const margin = (view.width - 800) / 2;
   // The schools live in viewport space while the content scrolls over them.
   // The wakes can still reach under the outer edges of the cards.
-  const laneWidth = Math.min(390, margin + 34);
+  const laneWidth = Math.min(view.width / 2, Math.max(98, margin + 75));
   const reach = view.height;
   const lanes = [0, 1].map(lane => {
     const swim = createPondSwim(laneWidth / scale, reach / scale, {
-      lane, spacing: 270 / scale, rippleColumns: Math.ceil(laneWidth / 4.5),
+      lane, spacing: 345 / scale, rippleColumns: Math.ceil(laneWidth / 6),
     });
     const wake = document.createElement("canvas");
     wake.width = swim.normals.width;
@@ -48,7 +48,11 @@ export function makePagePond(images: HTMLImageElement[], view: ArtworkViewport):
       ctx.save();
       ctx.translate(left, 0);
       ctx.scale(scale, scale);
-      swim.draw(ctx, images, time * .82, opacity * .72, true);
+      ctx.shadowColor = "#00243260";
+      ctx.shadowOffsetX = 4 * scale;
+      ctx.shadowOffsetY = 8 * scale;
+      ctx.shadowBlur = 5 * scale;
+      swim.draw(ctx, images, time * .82, opacity);
       ctx.restore();
 
       const normals = swim.normals.data;

@@ -1342,3 +1342,44 @@ html[data-professional-theme="dark"] :is(.folio-contribution-year-keys, .folio-c
 .folio-project-print:has(> .folio-snow-ledge), .folio-career-details:has(> .folio-snow-ledge) { overflow: visible; }
 .folio-keyboard:has(.folio-snow-ledge) { overflow: clip; overflow-clip-margin: 5px; }
 .folio-snow-spill { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 31; pointer-events: none; }
+
+.professional-shell:has(> .folio-pond[data-filled]) {
+  --folio-muted: #19383c;
+  --folio-subtle: #29474b;
+  --folio-accent-light: #064f51;
+  .ascii-frame-slot { filter: drop-shadow(1px 14px 10px #002c3945); }
+  :is(.folio-keyboard, .folio-career-details, .folio-contact-panel, .folio-section-dock, .folio-space-card) {
+    filter: drop-shadow(1px 8px 5px #002c3936);
+  }
+}
+html[data-professional-theme="dark"] .professional-shell:has(> .folio-pond[data-filled]) {
+  --folio-muted: #d1e5e8;
+  --folio-subtle: #b9d7db;
+}
+
+/* A soft wave spreads from the switch across the live pond. */
+@property --pond-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes pond-theme-wave {
+  from { --pond-radius: -48px; }
+  to { --pond-radius: var(--pond-reach); }
+}
+html[data-pond-transition]::view-transition-old(root),
+html[data-pond-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-pond-transition]::view-transition-new(root) {
+  animation: pond-theme-wave 1150ms cubic-bezier(.22,.52,.33,1) both;
+  mask-image: radial-gradient(circle at var(--pond-origin),
+    black calc(var(--pond-radius) - 84px),
+    #000b calc(var(--pond-radius) - 36px),
+    #0005 calc(var(--pond-radius) - 12px),
+    #0008 var(--pond-radius),
+    transparent calc(var(--pond-radius) + 46px));
+}
+html[data-pond-transition] .professional-shell,
+html[data-pond-transition] .professional-shell * { transition: none !important; }

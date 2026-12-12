@@ -3,6 +3,7 @@
 import { elaborateMotionDisabledQuery } from "./motion-preferences";
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { animatePalette, snapshotPalette } from "./artwork-palette";
+import { PondWater } from "./pond-water";
 import { openingArtwork, type ArtworkId } from "./artwork-scenes";
 
 type ArtworkSelection = { artwork: ArtworkId; selectArtwork: (scene: ArtworkId) => void };
@@ -14,6 +15,7 @@ export const PageArtworkSelection = createContext(defaultSelection);
 export function ArtworkSelectionProvider({ children }: { children: ReactNode }) {
   const [artwork, setArtwork] = useState<ArtworkId>(openingArtwork);
   return <SharedArtworkSelection.Provider value={{ artwork, selectArtwork: setArtwork }}>
+    <PondWater active={artwork === "pond"} />
     {children}
   </SharedArtworkSelection.Provider>;
 }
@@ -47,6 +49,7 @@ export function PageArtworkPalette({ children, revealOnEntry = false }: { childr
 
   return <PageArtworkSelection.Provider value={{ artwork, selectArtwork }}>
     <span ref={marker} data-folio-artwork={artwork} hidden />
+    <PondWater active={artwork === "pond"} />
     {children}
   </PageArtworkSelection.Provider>;
 }

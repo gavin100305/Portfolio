@@ -6,7 +6,7 @@ import { makePageSnow } from "./page-artwork-snow";
 import type { ArtworkId } from "./artwork-scenes";
 import { makePageFlowers } from "./page-artwork-flowers";
 import {
-  loadArtworkImage, loadContourPoints, makePageFireflies, makePagePond,
+  loadArtworkImage, loadContourPoints, makePageFireflies,
   type ArtworkViewport, type PageScene,
 } from "./page-artwork-scenes";
 
@@ -24,7 +24,7 @@ export function PageArtwork() {
   const resume = useRef<() => void>(() => {});
 
   useEffect(() => {
-    desired.current = artwork;
+    desired.current = artwork === "pond" ? "desk" : artwork;
     resume.current();
   }, [artwork]);
 
@@ -48,7 +48,6 @@ export function PageArtwork() {
       let frame = 0;
       let previous = 0;
       let disposed = false;
-      let koi: HTMLImageElement[] | undefined;
       let garden: [Awaited<ReturnType<typeof loadContourPoints>>, HTMLImageElement[]] | undefined;
       let active: ActiveLayer | undefined;
       let outgoing: ActiveLayer | undefined;
@@ -84,25 +83,12 @@ export function PageArtwork() {
           view.height = height;
           canvas.width = Math.round(width * ratio);
           canvas.height = Math.round(height * ratio);
-          if (koi && active?.id === "pond") {
-            active.scene = makePagePond(koi, view);
-            active.time = 0;
-          }
-          if (outgoing?.id === "pond") outgoing = undefined;
         }
         view.contourWidth = contours?.getBoundingClientRect().width || 128;
         schedule();
       }
 
       function sceneFor(id: ArtworkId) {
-        if (id === "pond") {
-          if (koi) return makePagePond(koi, view);
-          if (!requested.has(id)) {
-            requested.add(id);
-            Promise.all(["kohaku", "sanke", "ogon"].map(name => loadArtworkImage(`/artwork/${name}.webp`)))
-              .then(images => { koi = images; schedule(); }).catch(() => {});
-          }
-        }
         if (id === "plateau") {
           if (garden && gardenLayer) return makePageFlowers(gardenLayer, ...garden);
           if (!requested.has(id)) {

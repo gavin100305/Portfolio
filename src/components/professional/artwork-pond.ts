@@ -46,14 +46,14 @@ export function createPondSwim(
   options?: { lane: number; spacing: number; rippleColumns: number },
 ) {
   const ripples = createPondRipples(worldWidth, worldHeight, options?.rippleColumns);
-  const population = options ? Math.max(4, Math.ceil(worldHeight / options.spacing)) : koi.length;
+  const population = options ? Math.max(2, Math.ceil(worldHeight / options.spacing)) : koi.length;
   const swimmers = Array.from({ length: population }, (_, i) => {
     const original = koi[(i + (options?.lane ?? 0) * 3) % koi.length];
     const fish = options ? {
       ...original,
-      x: worldWidth * (.42 + .13 * Math.sin(i * 2.399)),
+      x: worldWidth * (.45 + .19 * Math.sin(i * 2.399 + options.lane * 4)),
       y: worldHeight * (i + (options.lane ? .68 : .37)) / population,
-      heading: (options.lane ? -1 : 1) * Math.PI * .5 + .36 * Math.sin(i * 3.1 + options.lane),
+      heading: (options.lane ? -1 : 1) * Math.PI * .5 + .72 * Math.sin(i * 2.6 + options.lane + .6),
       size: Math.min(original.size, worldWidth * .60),
       seed: (original.seed + i * .618 + options.lane * .33) % 1,
     } : { ...original, x: original.x * worldWidth / 1000, y: original.y * worldHeight / 562.5 };
