@@ -5,7 +5,7 @@ precision highp float;
 varying vec2 uv;
 uniform sampler2D floorPhoto, koiLayer, surfacePhoto, normals;
 uniform float time;
-uniform vec3 page;
+uniform vec3 page, cascade;
 uniform vec4 spillOrigin;
 
 float relief(vec2 p) {
@@ -25,31 +25,39 @@ void main() {
   vec2 tap = (texture2D(normals,uv).rg * 255. - 128.) / 128.;
   slope += tap*.9;
 
-  // A pressure wave throws lobes of water outwards. Gravity pulls the
-  // centre down as the advancing edge breaks into smaller fingers.
-  vec2 offset = px - spillOrigin.xy;
-  float radius = spillOrigin.z;
-  float amplitude = spillOrigin.w;
-  float distance = length(offset);
-  vec2 outward = offset / max(distance, .01);
-  float depth = radius - distance;
-  if (amplitude > 0.) {
-    float angle = atan(offset.y,offset.x+.001);
-    float lobes = sin(5.*angle+t) + .48*sin(13.*angle-2.*t) + .28*cos(21.*angle+t);
-    float turbulence = relief(p*2.4-outward*t*.49);
-    depth += amplitude*(lobes+.56*(swell-.5)+.38*(turbulence-.5));
+  // The crest travels more slowly than the small ripples riding on it.
+  float front = cascade.x + 5.*sin(px.x*.013+t*1.6) + 3.*sin(px.x*.027-t*2.)
+              + (light-.5)*5.;
+  float depth = px.y-front;
+  float lip = exp(-abs(depth)*.12);
+  float sheet = -100.;
+  float streak = 0.;
+  float spray = 0.;
+  float down = px.y-spillOrigin.y;
+  if (cascade.z > .001 && down >= 0. && px.y < cascade.y && depth < 35.) {
+    // Travel time is proportional to the square root of falling distance.
+    // Water accelerates, thinning the sheets and stretching reflections.
+    float flight = sqrt(down+1.);
+    float foam = relief(p*7.+vec2(0.,-t*.98));
+    for (int i=-1; i<=1; i++) {
+      float side = float(i);
+      float source = i == 0 ? spillOrigin.w : .5+side*.4;
+      float across = px.x-(spillOrigin.x+source*spillOrigin.z+side*flight*4.);
+      vec2 motion = vec2(across*.009,flight*.057-t*.92);
+      float eddy = relief(motion);
+      float width = spillOrigin.z*cascade.z*(i==0 ? .12 : .053)/sqrt(1.+down/210.);
+      float edge = width*(.9+.26*eddy)-abs(across+9.*(eddy-.5)+4.*sin(flight*.43-t*3.));
+      float landing = 1.-smoothstep(0.,26.,abs(depth));
+      spray = max(spray, landing * smoothstep(-20.,3.,edge) * smoothstep(.4,.86,foam));
+      edge += 11.*(foam-.5)*landing;
+      if (edge > sheet) {
+        sheet = min(edge,cascade.y-px.y+(eddy-.5)*32.);
+        streak = relief(vec2(across*.035+eddy*.13,flight*.035-t*.64));
+      }
+    }
   }
-  // Small drops separate from the crest and rejoin it as it spreads.
-  if (depth < 0. && depth > -48. && amplitude > 6.) {
-    vec2 cell = floor(px / 22.);
-    float seed = fract(sin(dot(cell,vec2(47.2,31.7))) * 4173.7);
-    vec2 bead = mod(px,22.) - vec2(4.+seed*14., 11.+sin(seed*72.)*6.);
-    float drop = (1.5+seed*2.6)*smoothstep(-48.,0.,depth) - length(bead);
-    depth = max(depth,drop);
-  }
-  if (depth < -1. || radius < .1) { gl_FragColor = vec4(0.); return; }
-  float lip = exp(-abs(depth)*.09);
-  slope += outward*lip*(.5 + light*.3);
+  if (max(depth,sheet)<-1.) { gl_FragColor = vec4(0.); return; }
+  slope.y += lip*(.5+light*.3);
   vec2 bend = (slope * 19. + current * 1.4) / page.xy;
   vec2 bedUV = uv + (current*1.8 + tap*2.5) / page.xy;
   if (page.y > page.x) bedUV = vec2(bedUV.y, 1.-bedUV.x);
@@ -67,15 +75,15 @@ void main() {
   water += (dot(tap,vec2(-.16,.23)) + .10*length(tap)) * mix(.88,.45,night);
   water = mix(water, photo * mix(1.06,.69,night),leaf*.74);
 
-  // Translucent meniscus with a thin sunward edge and a softer trough.
-  if (depth < 42.) {
-    float foam = relief(p*5.-outward*t*.32);
-    water += smoothstep(.54,.9,foam)*exp(-abs(depth)*.085)*.32;
-  }
-  water -= lip*(.24+.09*swell);
-  water += .041*cos(depth*.45+light*3.)*exp(-abs(depth)*.061);
-  water += exp(-abs(depth-1.6)*.5)*(.18 + light*.32);
-  float alpha = smoothstep(-1.,2.,depth);
+  float rush = smoothstep(-1.,3.,sheet)*(1.-smoothstep(-8.,34.,depth));
+  vec3 falling = mix(vec3(.31,.62,.66),vec3(.04,.25,.32),night);
+  falling += (streak-.45)*.29 + pow(streak,5.)*.35 + .25*exp(-abs(sheet)*.44);
+  falling = falling*(1.-koi.a)+koi.rgb;
+  water = mix(water,falling,rush);
+  water -= lip*.14;
+  water += exp(-abs(depth-1.6)*.58)*(.24 + light*.33);
+  water += spray*.52;
+  float alpha = max(smoothstep(-1.,2.,depth), smoothstep(-1.,2.,sheet)*(.62+.23*streak));
   gl_FragColor = vec4(water*alpha,alpha);
 }
 `;

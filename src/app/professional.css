@@ -1384,20 +1384,34 @@ html[data-pond-transition]::view-transition-new(root) {
 html[data-pond-transition] .professional-shell,
 html[data-pond-transition] .professional-shell * { transition: none !important; }
 
-.artwork-frame[data-pond-glass] .artwork-caption {
-  grid-template-columns: auto auto;
-  justify-content: center;
-  align-items: center;
-  column-gap: 16px;
+.artwork-frame[data-pond-glass] .artwork-caption { position: relative; }
+.pond-note, .artwork-glass-control {
+  position: absolute;
+  right: 2px;
+  top: 6px;
 }
-.artwork-frame[data-pond-glass] .artwork-credit { grid-column: 1 / -1; margin-top: 5px; }
+.pond-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--folio-muted);
+  font: italic 15px/1.1 Georgia, serif;
+  transform: rotate(-4deg);
+  pointer-events: none;
+  user-select: none;
+}
+.pond-note svg { width: 43px; transform: translateY(-9px); }
+@media (max-width: 520px) {
+  .pond-note { font-size: 13px; max-width: calc(50% - 44px); }
+  .pond-note svg { flex: none; width: 25px; }
+}
 .artwork-glass-control {
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: 7px;
-  width: 164px;
-  min-height: 34px;
+  padding: 0 9px;
+  min-height: 32px;
   margin-bottom: 3px;
   border: 1px solid var(--folio-key-edge);
   border-radius: 8px;
@@ -1418,7 +1432,7 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
   font-weight: 600;
 }
 .artwork-glass-control:active { transform: translateY(2px); box-shadow: 0 1px var(--folio-key-edge); }
-.artwork-glass-control[aria-disabled="true"] { cursor: progress; }
+.artwork-glass-control:disabled { cursor: progress; }
 .pond-pane {
   position: absolute;
   z-index: 2;
@@ -1436,10 +1450,10 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
   inset: 0;
   fill: none;
   stroke: #f1fcfff2;
-  filter: drop-shadow(.8px 1px .45px #031420dd);
+  filter: drop-shadow(.65px .85px .3px #001322);
   opacity: var(--shard-opacity, 1);
 }
-.pond-pane path {
+.pond-pane .fracture {
   vector-effect: non-scaling-stroke;
   stroke-dasharray: 1;
   animation: pond-fracture 215ms cubic-bezier(.08,.64,.26,1) both;
@@ -1457,6 +1471,14 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
     background: transparent;
     box-shadow: inset 0 5px 10px #001a3045, inset 0 -1px 1px #fff9;
   }
+  .ascii-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: var(--pond-drain, none);
+    transform: translateY(-2px);
+    background: #9ad7e7;
+  }
   .artwork-layer {
     clip-path: var(--pond-drain, none);
   }
@@ -1470,5 +1492,18 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
     clip-path: polygon(0 0, 21% 0, 14% 3%, 11% 2%, 7% 8%, 4% 7%, 0 25%, 0 0,
       100% 0, 100% 13%, 92% 0, 100% 0, 100% 100%,
       72% 100%, 87% 95%, 91% 88%, 96% 90%, 100% 68%, 100% 100%, 100% 0);
+  }
+}
+.glass-fragment { animation: pond-shatter 820ms linear both; }
+@keyframes pond-shatter {
+  0% { opacity: 0; }
+  12% { opacity: .92; }
+  40% {
+    transform: translate(calc(var(--shard-x) * .5), calc(var(--shard-y) * .5 + 14px)) rotate(calc(var(--shard-turn) * .4));
+    opacity: .65;
+  }
+  100% {
+    transform: translate(var(--shard-x), calc(var(--shard-y) + 158px)) rotate(var(--shard-turn));
+    opacity: 0;
   }
 }
