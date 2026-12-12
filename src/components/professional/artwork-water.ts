@@ -137,7 +137,6 @@ export function createArtworkSurface(
   const clock = gl.getUniformLocation(program, "time");
   const page = gl.getUniformLocation(program, "page");
   const spillOrigin = gl.getUniformLocation(program, "spillOrigin");
-  const spillPool = gl.getUniformLocation(program, "spillPool");
   let gridWidth = 0, gridHeight = 0;
   let fishWidth = fish.width, fishHeight = fish.height;
 
@@ -145,8 +144,7 @@ export function createArtworkSurface(
     draw(flow: { normals: ImageData }, time: number, spill?: PondSpill, dark = false) {
       if (spill) {
         gl.uniform3f(page, canvas.clientWidth, canvas.clientHeight, Number(dark));
-        gl.uniform4f(spillOrigin, spill.x, spill.y, spill.head, spill.throat);
-        gl.uniform3f(spillPool, spill.bottom, spill.spreadRadius, spill.poolDepth);
+        gl.uniform4f(spillOrigin, spill.x, spill.y, spill.radius, spill.roughness);
       }
       gl.uniform1f(clock, time);
       gl.viewport(0, 0, canvas.width, canvas.height);

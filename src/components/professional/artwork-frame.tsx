@@ -6,6 +6,7 @@ import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, ty
 import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type ArtworkId, type Scene, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
 import { DuneArtwork } from "./dune-artwork";
+import { PondGlass } from "./pond-glass";
 import { ScenicArtwork } from "./scenic-artwork";
 import { touchMotionQuery } from "./motion-preferences";
 
@@ -17,8 +18,8 @@ type Display = {
 
 const glassLabels = {
   intact: "Don’t break the glass",
-  cracked: "It’s starting to crack. Tap again",
-  fractured: "One more tap",
+  cracked: "Careful…",
+  fractured: "Last chance",
   broken: "Fix frame",
   repairing: "Fixing frame…",
 };
@@ -188,17 +189,9 @@ export function ArtworkFrame() {
           >
             <ScenicArtwork id={artwork} active={artwork === active} />
           </div>)}
-          {active === "pond" && <svg className="artwork-glass-crack" viewBox="0 0 700 394" preserveAspectRatio="none" aria-hidden="true">
-            <path pathLength="1" d="M350 394l-9-27 12-32-21-38" />
-            <path pathLength="1" d="M332 297l10-40-23-36m22 146-31-18-18-32-25-8m86 26 35-22 15-33 34-16" />
-            <path pathLength="1" d="M342 257l21-27 6-39m-37 106-43-14-18-21m117 51 37-11 19 9m-7-47 13-28" />
-          </svg>}
+          {active === "pond" && <PondGlass stage={glass} hit={toggleGlass} />}
         </div>
       </div>
-      {active === "pond" && <button type="button" className="artwork-glass-control"
-        aria-disabled={glass === "repairing"}
-        onClick={() => { if (glass !== "repairing") toggleGlass(); }}
-      ><span aria-live="polite">{glassLabels[glass]}</span></button>}
     </div>
     <figcaption className="artwork-caption">
       <div className="artwork-controls" role="group" aria-label="Choose artwork" onKeyDown={handleArrowKey}>
@@ -248,6 +241,15 @@ export function ArtworkFrame() {
         <span className="artwork-title" role="status">{title}</span>
         <span id="artwork-dial-hint" className="artwork-dial-hint">Drag to change artwork</span>
       </div>
+      {active === "pond" && <button type="button" className="artwork-glass-control"
+        aria-disabled={glass === "repairing"}
+        onClick={() => {
+          if (glass === "broken") toggleGlass();
+          else stageRef.current?.querySelector<HTMLButtonElement>(".pond-pane")?.click();
+        }}>
+        <span aria-hidden="true">{glass === "broken" || glass === "repairing" ? "↶" : "!"}</span>
+        <span aria-live="polite">{glassLabels[glass]}</span>
+      </button>}
       {photo?.source && <div className="artwork-credit">
           Images by <a href={photo.source}>{photo.creator}</a>
           {photo.additionalCredits?.map((credit, index, credits) => <span key={credit.source}>

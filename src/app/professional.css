@@ -1384,70 +1384,91 @@ html[data-pond-transition]::view-transition-new(root) {
 html[data-pond-transition] .professional-shell,
 html[data-pond-transition] .professional-shell * { transition: none !important; }
 
-.artwork-frame[data-pond-glass] .ascii-stage {
-  background: linear-gradient(160deg, var(--folio-frame-lower), var(--folio-surface));
+.artwork-frame[data-pond-glass] .artwork-caption {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: 16px;
 }
-
-.artwork-frame:is([data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-layer {
-  clip-path: inset(var(--pond-empty, 0%) 0 0);
+.artwork-frame[data-pond-glass] .artwork-credit { grid-column: 1 / -1; margin-top: 5px; }
+.artwork-glass-control {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 164px;
+  min-height: 34px;
+  margin-bottom: 3px;
+  border: 1px solid var(--folio-key-edge);
+  border-radius: 8px;
+  color: var(--folio-foreground);
+  background: linear-gradient(var(--folio-key-face), var(--folio-frame-surface));
+  box-shadow: inset 0 1px var(--folio-key-highlight), 0 2px var(--folio-key-base), 0 3px var(--folio-key-edge), 0 4px 5px #0002;
+  font: 11px/1.25 var(--font-geist-mono), monospace;
+  cursor: pointer;
 }
-
-.ascii-stage .artwork-glass-crack {
+.artwork-glass-control span:first-child {
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  color: var(--folio-accent);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-weight: 600;
+}
+.artwork-glass-control:active { transform: translateY(2px); box-shadow: 0 1px var(--folio-key-edge); }
+.artwork-glass-control[aria-disabled="true"] { cursor: progress; }
+.pond-pane {
   position: absolute;
   z-index: 2;
   inset: 0;
+  cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.pond-pane:focus-visible { outline-offset: -4px; }
+.pond-pane:disabled { pointer-events: none; }
+.pond-pane svg {
   width: 100%;
   height: 100%;
-  pointer-events: none;
-  fill: none;
-  stroke: #eefbffdc;
-  stroke-width: 1.3;
-  stroke-linejoin: round;
-  filter: drop-shadow(1px 1px 1px #092532e0);
-}
-
-.artwork-glass-crack path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 160ms ease-out;
-  vector-effect: non-scaling-stroke;
-}
-
-[data-pond-glass]:not([data-pond-glass="intact"]) .artwork-glass-crack path:first-child,
-:is([data-pond-glass="fractured"], [data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-glass-crack path:nth-child(2),
-:is([data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-glass-crack path:nth-child(3) {
-  stroke-dashoffset: 0;
-}
-
-.artwork-glass-control {
   position: absolute;
-  z-index: 3;
-  inset: var(--folio-art-inset);
-  display: grid;
-  justify-items: center;
-  align-items: end;
-  padding: 7px;
-  border-radius: 3px;
-  cursor: pointer;
+  inset: 0;
+  fill: none;
+  stroke: #f1fcfff2;
+  filter: drop-shadow(.8px 1px .45px #031420dd);
+  opacity: var(--shard-opacity, 1);
 }
-.artwork-glass-control > span {
-  display: grid;
-  place-items: center;
-  min-height: 32px;
-  padding: 0 11px;
-  border: 1px solid #d8f3ff45;
-  border-radius: 6px;
-  background: #092730e8;
-  color: #effaff;
-  font: 500 11px/1.25 var(--font-folio-mono, monospace);
-  box-shadow: 0 2px 8px #04192145;
+.pond-pane path {
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  animation: pond-fracture 215ms cubic-bezier(.08,.64,.26,1) both;
 }
-.artwork-glass-control:hover > span, .artwork-glass-control:focus-visible > span { background: #144654; }
-.artwork-glass-control[aria-disabled="true"] { cursor: progress; }
-.artwork-frame:is([data-pond-glass="broken"], [data-pond-glass="repairing"]) .artwork-glass-control {
-  inset: auto auto 12px 50%;
-  translate: -50% 0;
-  min-height: 44px;
-  padding: 0;
-  white-space: nowrap;
+@keyframes pond-fracture { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.artwork-frame:is([data-pond-glass="broken"], [data-pond-glass="repairing"]) {
+  .ascii-art-frame {
+    background: transparent;
+    box-shadow: inset 0 1px var(--folio-frame-highlight),
+      inset 0 0 0 var(--folio-art-inset) var(--folio-frame-surface),
+      0 3px var(--folio-frame-lower), 0 4px var(--folio-frame-edge), 0 12px 18px #001a3033;
+  }
+  .ascii-stage {
+    background: transparent;
+    box-shadow: inset 0 5px 10px #001a3045, inset 0 -1px 1px #fff9;
+  }
+  .artwork-layer {
+    clip-path: var(--pond-drain, none);
+  }
+  .ascii-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: calc(1 - var(--shard-opacity, 1));
+    background: linear-gradient(130deg, #fff8, #ceffff23 16%, #ffffff0a 62%, #fff6);
+    clip-path: polygon(0 0, 21% 0, 14% 3%, 11% 2%, 7% 8%, 4% 7%, 0 25%, 0 0,
+      100% 0, 100% 13%, 92% 0, 100% 0, 100% 100%,
+      72% 100%, 87% 95%, 91% 88%, 96% 90%, 100% 68%, 100% 100%, 100% 0);
+  }
 }

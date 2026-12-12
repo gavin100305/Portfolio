@@ -5,7 +5,7 @@ precision highp float;
 varying vec2 uv;
 uniform sampler2D floorPhoto, koiLayer, surfacePhoto, normals;
 uniform float time;
-uniform vec3 page, spillPool;
+uniform vec3 page;
 uniform vec4 spillOrigin;
 
 float relief(vec2 p) {
@@ -25,22 +25,31 @@ void main() {
   vec2 tap = (texture2D(normals,uv).rg * 255. - 128.) / 128.;
   slope += tap*.9;
 
-  // The falling stream widens under the frame, feeding the pool below.
-  vec2 source = spillOrigin.xy;
-  float down = px.y - source.y;
-  float center = source.x + 12.*sin(down*.02-t*3.)*clamp(down/100.,0.,1.);
-  float head = spillOrigin.z - px.y;
-  float tip = sqrt(clamp(head/30.,0.,1.));
-  float edge = (spillOrigin.w + max(0.,down)*.14)*tip - abs(px.x-center);
-  float stream = min(min(edge,down),head);
-  float across = (px.x-source.x)/max(1.,spillPool.y);
-  float front = spillPool.x - spillPool.z*(1.-.075*across*across)
-              + 5.*sin(across*12.+t*2.) + 4.*sin(px.x*.02-t*2.1) + (swell-.5)*12.;
-  float pool = min(spillPool.y-abs(px.x-source.x),px.y-front);
-  float depth = max(stream,pool);
-  if (depth < -1.) { gl_FragColor = vec4(0.); return; }
+  // A pressure wave throws lobes of water outwards. Gravity pulls the
+  // centre down as the advancing edge breaks into smaller fingers.
+  vec2 offset = px - spillOrigin.xy;
+  float radius = spillOrigin.z;
+  float amplitude = spillOrigin.w;
+  float distance = length(offset);
+  vec2 outward = offset / max(distance, .01);
+  float depth = radius - distance;
+  if (amplitude > 0.) {
+    float angle = atan(offset.y,offset.x+.001);
+    float lobes = sin(5.*angle+t) + .48*sin(13.*angle-2.*t) + .28*cos(21.*angle+t);
+    float turbulence = relief(p*2.4-outward*t*.49);
+    depth += amplitude*(lobes+.56*(swell-.5)+.38*(turbulence-.5));
+  }
+  // Small drops separate from the crest and rejoin it as it spreads.
+  if (depth < 0. && depth > -48. && amplitude > 6.) {
+    vec2 cell = floor(px / 22.);
+    float seed = fract(sin(dot(cell,vec2(47.2,31.7))) * 4173.7);
+    vec2 bead = mod(px,22.) - vec2(4.+seed*14., 11.+sin(seed*72.)*6.);
+    float drop = (1.5+seed*2.6)*smoothstep(-48.,0.,depth) - length(bead);
+    depth = max(depth,drop);
+  }
+  if (depth < -1. || radius < .1) { gl_FragColor = vec4(0.); return; }
   float lip = exp(-abs(depth)*.09);
-  slope.y += lip*(.5 + light*.3);
+  slope += outward*lip*(.5 + light*.3);
   vec2 bend = (slope * 19. + current * 1.4) / page.xy;
   vec2 bedUV = uv + (current*1.8 + tap*2.5) / page.xy;
   if (page.y > page.x) bedUV = vec2(bedUV.y, 1.-bedUV.x);
@@ -59,6 +68,10 @@ void main() {
   water = mix(water, photo * mix(1.06,.69,night),leaf*.74);
 
   // Translucent meniscus with a thin sunward edge and a softer trough.
+  if (depth < 42.) {
+    float foam = relief(p*5.-outward*t*.32);
+    water += smoothstep(.54,.9,foam)*exp(-abs(depth)*.085)*.32;
+  }
   water -= lip*(.24+.09*swell);
   water += .041*cos(depth*.45+light*3.)*exp(-abs(depth)*.061);
   water += exp(-abs(depth-1.6)*.5)*(.18 + light*.32);

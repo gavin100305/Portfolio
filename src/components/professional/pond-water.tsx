@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { createPondRipples } from "./artwork-ripples";
 import { createArtworkSurface } from "./artwork-water";
 import { pondSurface } from "./pond-surface";
-import { pondSpill, spillPath, type PondSpill } from "./pond-spill";
+import { drainMask, pondSpill, spillPath, type PondSpill } from "./pond-spill";
 import { loadArtworkImage, makePagePond, type ArtworkViewport } from "./page-artwork-scenes";
 
 const floats = [
@@ -14,20 +14,21 @@ const floats = [
 ].join(", ");
 
 function drawSpillingKoi(ctx: CanvasRenderingContext2D, fish: HTMLImageElement[], spill: PondSpill, level: number) {
-  fish.forEach((image, index) => {
-    const progress = (level - .035 - index * .032) / .24;
-    if (progress <= 0 || progress >= 1) return;
-    const down = (spill.head - spill.y) * (.44 + progress * .4);
-    const size = 53 + index * 8;
+  for (let i = 0; i < 7; i++) {
+    const image = fish[i % fish.length];
+    const progress = Math.min(1, Math.max(0, (level - .06 - i * .012) / .42));
+    if (!progress || progress === 1) continue;
+    const angle = i * 2.4 + .36 * Math.sin(progress * 4 + i);
+    const reach = spill.radius * (.42 + .19 * Math.sin(i * 5) + .28 * progress);
+    const size = (62 + (i % 4) * 12) * Math.min(1, ctx.canvas.width / 700);
     const thickness = size * image.height / image.width;
-    const offset = (index - 1) * (10 + progress * 26) + Math.sin(progress * 7 + index) * 6;
     ctx.save();
-    ctx.globalAlpha = .76 * Math.min(1, progress * 9, (1 - progress) * 5);
-    ctx.translate(spill.x + offset, spill.y + down);
-    ctx.rotate(Math.PI / 2 + .25 * Math.sin(progress * 8 + index));
+    ctx.globalAlpha = .86 * Math.min(1, progress * 6, (1 - progress) * 4);
+    ctx.translate(spill.x + Math.cos(angle) * reach, spill.y + Math.sin(angle) * reach);
+    ctx.rotate(angle + .22 * Math.sin(progress * 11 + i));
     ctx.drawImage(image, -size / 2, -thickness / 2, size, thickness);
     ctx.restore();
-  });
+  }
 }
 
 export function PondWater({ active, onDrained }: { active: boolean; onDrained: () => void }) {
@@ -87,6 +88,9 @@ export function PondWater({ active, onDrained }: { active: boolean; onDrained: (
       }
       let level = 0;
       element.dataset.filled = "true";
+      const pane = stage.querySelector<HTMLElement>(".pond-pane");
+      const impactX = parseFloat(pane?.style.getPropertyValue("--impact-x") || "50");
+      const impactY = parseFloat(pane?.style.getPropertyValue("--impact-y") || "50");
       const layer = document.createElement("canvas");
       const ctx = layer.getContext("2d")!;
       let output = document.createElement("canvas");
@@ -183,7 +187,7 @@ export function PondWater({ active, onDrained }: { active: boolean; onDrained: (
         swimTime += dt;
         const { width: w, height: h } = view;
         view.dark = document.documentElement.dataset.professionalTheme === "dark";
-        level = reduced.matches ? Number(selected.current) : Math.max(0, Math.min(1, level + delta / (selected.current ? 6 : -3.1)));
+        level = reduced.matches ? Number(selected.current) : Math.max(0, Math.min(1, level + delta / (selected.current ? 4.8 : -3.6)));
         if (!selected.current && !level) {
           cleanup();
           cleanup = () => {};
@@ -194,20 +198,23 @@ export function PondWater({ active, onDrained }: { active: boolean; onDrained: (
         }
         if (level !== 1 || renderedLevel !== 1 || !spill) {
           const rect = stage!.getBoundingClientRect();
-          const x = rect.left + rect.width / 2;
-          const y = Math.min(h - 12, Math.max(-24, rect.bottom - 1));
+          const x = rect.left + rect.width * impactX / 100;
+          const y = rect.top + rect.height * impactY / 100;
           spill = pondSpill(w, h, x, y, level);
+          const mask = level === 1 ? "inset(100%)" : drainMask(spill, rect, time);
+          artwork!.style.setProperty("--pond-drain", mask);
+          const fade = Math.min(1, Math.max(0, (level - .05) / .1));
+          artwork!.style.setProperty("--shard-opacity", String(1 - fade));
         }
         renderedLevel = level;
-        artwork!.style.setProperty("--pond-empty", `${100 * Math.min(1, level / .25)}%`);
         if (reduced.matches) {
           animations.forEach(animation => animation.cancel());
           animations.clear();
-        } else float(spill.bottom - spill.poolDepth);
+        } else float(spill.y - spill.radius);
         ctx.clearRect(0, 0, w, h);
         const schoolOpacity = Math.min(1, Math.max(0, (level - .29) * 4));
         school.draw(ctx, view, swimTime, schoolOpacity * (w < 900 ? .32 : .88));
-        if (level < .36) drawSpillingKoi(ctx, fish, spill, level);
+        if (level < .56) drawSpillingKoi(ctx, fish, spill, level);
         // Stop solving the full viewport grid once the last tap has settled.
         if (time < rippleUntil) {
           rippleTime += dt;
@@ -255,7 +262,9 @@ export function PondWater({ active, onDrained }: { active: boolean; onDrained: (
       resize();
       cleanup = () => {
         water?.dispose();
-        artwork.style.removeProperty("--pond-empty");
+        for (const property of ["--pond-drain", "--shard-opacity"]) {
+          artwork.style.removeProperty(property);
+        }
         element.replaceChildren();
         delete element.dataset.filled;
         bounds.disconnect();

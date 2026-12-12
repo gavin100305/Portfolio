@@ -26,10 +26,9 @@ function noise(seed: number) {
 
 export function makePagePond(images: HTMLImageElement[], view: ArtworkViewport): PageScene {
   const scale = view.width < 800 ? .58 : 1;
-  const margin = (view.width - 800) / 2;
   // The schools live in viewport space while the content scrolls over them.
   // The wakes can still reach under the outer edges of the cards.
-  const laneWidth = Math.min(view.width / 2, Math.max(98, margin + 75));
+  const laneWidth = view.width / 2;
   const reach = view.height;
   const lanes = [0, 1].map(lane => {
     const swim = createPondSwim(laneWidth / scale, reach / scale, {
