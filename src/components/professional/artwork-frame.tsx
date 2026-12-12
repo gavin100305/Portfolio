@@ -6,7 +6,7 @@ import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, ty
 import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type ArtworkId, type Scene, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
 import { DuneArtwork } from "./dune-artwork";
-import { PondGlass } from "./pond-glass";
+import { PondGlass, PondNote } from "./pond-glass";
 import { ScenicArtwork } from "./scenic-artwork";
 import { touchMotionQuery } from "./motion-preferences";
 
@@ -169,6 +169,8 @@ export function ArtworkFrame() {
 
   return <figure className="artwork-frame" data-pond-glass={active === "pond" ? glass : undefined}>
     <div className="ascii-frame-slot">
+      {active === "pond" && glass !== "broken" && glass !== "repairing" &&
+        <PondNote key={glass} label={glassLabels[glass]} />}
       <div className="ascii-stage-slot" aria-hidden="true" />
       <div className="ascii-art-frame">
         <div className="ascii-stage" ref={stageRef}>
@@ -241,16 +243,10 @@ export function ArtworkFrame() {
         <span className="artwork-title" role="status">{title}</span>
         <span id="artwork-dial-hint" className="artwork-dial-hint">Drag to change artwork</span>
       </div>
-      {active === "pond" && (glass === "broken" || glass === "repairing"
-        ? <button type="button" className="artwork-glass-control" disabled={glass === "repairing"} onClick={toggleGlass}>
+      {active === "pond" && (glass === "broken" || glass === "repairing") &&
+        <button type="button" className="artwork-glass-control" disabled={glass === "repairing"} onClick={toggleGlass}>
           <span aria-hidden="true">↶</span>{glassLabels[glass]}
-        </button>
-        : <span className="pond-note" aria-live="polite">
-          <svg viewBox="0 0 46 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <path d="M43 27Q11 34 6 4M2 13L6 3L15 10" />
-          </svg>
-          {glassLabels[glass]}
-        </span>)}
+        </button>}
       {photo?.source && <div className="artwork-credit">
           Images by <a href={photo.source}>{photo.creator}</a>
           {photo.additionalCredits?.map((credit, index, credits) => <span key={credit.source}>

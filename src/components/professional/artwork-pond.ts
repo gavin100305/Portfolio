@@ -41,6 +41,34 @@ function bodyAt(fish: Koi, x: number, y: number, heading: number, bend: number, 
   return joints.map(([px, py]): Point => [px + dx, py + dy]);
 }
 
+function paintKoi(brush: CanvasRenderingContext2D, images: HTMLImageElement[], fish: Koi, joints: Point[]) {
+  const sprite = images[fish.asset];
+  const thickness = fish.size * sprite.height / sprite.width * (fish.asset === 2 ? .88 : 1);
+  const sourceSlice = sprite.width / links;
+  const slice = fish.size / links;
+  const spine = spines[fish.asset];
+
+  for (let j = 0; j < links; j++) {
+    const start = joints[links - j], end = joints[links - j - 1];
+    const dx = (end[0] - start[0]) / slice;
+    const dy = (end[1] - start[1]) / slice;
+    const coordinate = (j + .5) * (spine.length - 1) / links;
+    const index = Math.floor(coordinate);
+    const axis = spine[index] + (spine[index + 1] - spine[index]) * (coordinate - index);
+    brush.save();
+    brush.transform(dx, dy, -dy, dx, start[0], start[1]);
+    brush.drawImage(sprite, j * sourceSlice, 0, sourceSlice, sprite.height,
+      0, -axis * thickness, slice + .7, thickness);
+    brush.restore();
+  }
+}
+
+export function drawDivingKoi(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], index: number,
+  x: number, y: number, size: number, heading: number, bend: number, phase: number) {
+  const fish = { ...koi[index], size };
+  paintKoi(ctx, images, fish, bodyAt(fish, x, y, heading, bend, phase, .9));
+}
+
 export function createPondSwim(
   worldWidth = 1000, worldHeight = 562.5,
   options?: { lane: number; spacing: number; rippleColumns: number },
@@ -150,30 +178,12 @@ export function createPondSwim(
     ctx.save();
     for (const fish of swimmers) {
       const { joints } = fish;
-      const sprite = images[fish.asset];
-      const thickness = fish.size * sprite.height / sprite.width * (fish.asset === 2 ? .88 : 1);
-      const sourceSlice = sprite.width / links;
-      const slice = fish.size / links;
-      const spine = spines[fish.asset];
-
       // Assemble opaque slices on their own layer so overlapping strips
       // cannot darken into ribs when the whole fish is composited underwater.
       brush.setTransform(1, 0, 0, 1, 0, 0);
       brush.clearRect(0, 0, footprint.width, footprint.height);
       brush.setTransform(resolution, 0, 0, resolution, center - fish.x * resolution, center - fish.y * resolution);
-      for (let j = 0; j < links; j++) {
-        const start = joints[links - j], end = joints[links - j - 1];
-        const dx = (end[0] - start[0]) / slice;
-        const dy = (end[1] - start[1]) / slice;
-        const coordinate = (j + .5) * (spine.length - 1) / links;
-        const index = Math.floor(coordinate);
-        const axis = spine[index] + (spine[index + 1] - spine[index]) * (coordinate - index);
-        brush.save();
-        brush.transform(dx, dy, -dy, dx, start[0], start[1]);
-        brush.drawImage(sprite, j * sourceSlice, 0, sourceSlice, sprite.height,
-          0, -axis * thickness, slice + .7, thickness);
-        brush.restore();
-      }
+      paintKoi(brush, images, fish, joints);
       const rise = emerging ? Math.min(1, Math.max(0, (time - fish.seed * .65) / .95)) : 1;
       ctx.globalAlpha = fish.opacity * opacity * rise * (2 - rise);
       const size = footprint.width / resolution;
