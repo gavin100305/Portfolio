@@ -1608,11 +1608,47 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
   color: color-mix(in srgb, var(--folio-foreground) 85%, var(--folio-background));
 }
 .folio-home-page[data-glyphs] :is(.folio-raised-control, button) { text-shadow: none; }
+.dune-brush {
+  position: absolute;
+  z-index: 3;
+  inset: var(--folio-art-inset);
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.dune-brush:focus-visible { outline: 2px solid var(--folio-accent); outline-offset: 3px; }
+.dune-brush:active { cursor: grabbing; }
+.dune-brush:disabled { pointer-events: none; }
+.dune-restore { top: calc(100% + 10px); z-index: 3; }
+html:is([data-folio-intro="pending"],[data-folio-intro="leaving"]) .dune-brush,
+html:is([data-folio-intro="pending"],[data-folio-intro="leaving"]) .dune-brush + .pond-note { display:none; }
+
+.folio-home-page[data-glyphs] .folio-contours {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+@media (width < 1050px) {
+  .folio-home-page[data-glyphs] #home { height: 110px; }
+}
 .folio-home-page[data-glyphs] .folio-footer {
   padding-bottom: clamp(54px, 6vw, 88px);
   border-top: 0;
 }
 .folio-home-page[data-glyphs] .folio-footer-bottom { justify-content: center; gap: 24px; }
+@media (prefers-reduced-motion:no-preference) {
+  .folio-home-page[data-twilight] { transition: none !important; }
+}
+@media (max-width: 420px) {
+  .dune-restore {
+    width: min(80px, calc(50% - 74px));
+    padding: 2px;
+    font-size: 10px;
+    text-wrap: balance;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dune-brush + .pond-note, .dune-brush + .pond-note path { animation: none; }
+}
 
 .dune-horizon {
   display: none;

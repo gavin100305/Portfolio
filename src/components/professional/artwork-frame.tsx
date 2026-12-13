@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type ArtworkId, type Scene, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
+import { DuneDrift } from "./dune-drift";
 import { DuneArtwork } from "./dune-artwork";
 import { PondGlass, ArtworkHint } from "./pond-glass";
 import { ScenicArtwork } from "./scenic-artwork";
@@ -169,6 +170,7 @@ export function ArtworkFrame() {
 
   return <figure className="artwork-frame" data-pond-glass={active === "pond" ? glass : undefined}>
     <div className="ascii-frame-slot">
+      {active === "desk" && <DuneDrift />}
       {active === "pond" && glass !== "broken" && glass !== "repairing" &&
         <ArtworkHint key={glass} label={glassLabels[glass]} />}
       <div className="ascii-stage-slot" aria-hidden="true" />
