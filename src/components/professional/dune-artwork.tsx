@@ -141,10 +141,12 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
     data-live={renderedTheme === light} data-active={active}
     data-artwork-theme={light ? "light" : "dark"}
     data-assembly={assembleOnMount ? "pending" : "complete"}>
-    <Image className="dunes-poster" data-dune-poster="dark" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
-      src={darkOpeningScene.image} alt={darkOpeningScene.description} />
     <Image className="dunes-poster" data-dune-poster="light" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
       src={lightOpeningScene.image} alt={lightOpeningScene.description} />
+    <div className="dunes-night">
+      <Image className="dunes-poster" data-dune-poster="dark" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
+      src={darkOpeningScene.image} alt={darkOpeningScene.description} />
+    </div>
     <canvas ref={canvas} aria-hidden="true" />
   </div>;
 }

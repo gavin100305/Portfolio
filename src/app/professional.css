@@ -286,6 +286,7 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
 .artwork-dunes { --dunes-plate: url("/artwork/desert-dunes-ascii.webp"); overflow: hidden; background: #faf8f2; }
 html[data-professional-theme="dark"] .artwork-dunes { --dunes-plate: url("/artwork/desert-dunes-night-ascii.webp"); background: #070c21; }
 /* Enlarge the original ASCII lettering with a feathered crop of the same poster. */
+.folio-home-page[data-twilight] .artwork-dunes[data-assembly="complete"] .dunes-night::after,
 .artwork-dunes:is([data-assembly="running"], [data-assembly="complete"])::after {
   content: "";
   position: absolute;
@@ -1608,6 +1609,39 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
   color: color-mix(in srgb, var(--folio-foreground) 85%, var(--folio-background));
 }
 .folio-home-page[data-glyphs] :is(.folio-raised-control, button) { text-shadow: none; }
+@property --dune-night {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+html[data-professional-theme="dark"] .folio-home-page[data-glyphs] { --dune-night: 1; }
+.folio-home-page[data-glyphs] {
+  --dune-glow: calc(1 - abs(2 * var(--dune-night) - 1));
+  background-image:
+    radial-gradient(ellipse 66% 540px at 18% 385px, rgb(255 163 67 / calc(.88 * var(--dune-glow))), transparent),
+    radial-gradient(ellipse 66% 670px at 94% 100px, rgb(43 83 174 / calc(.76 * var(--dune-glow))), transparent),
+    linear-gradient(to top, rgb(251 134 64 / calc(.68 * var(--dune-glow))), transparent 590px);
+}
+/* Blend the original pair of plates over the renderer's palette swap. */
+html .folio-home-page[data-twilight] .artwork-dunes .dunes-poster[data-dune-poster] {
+  display: block;
+  opacity: 1;
+}
+.folio-home-page[data-twilight] .dunes-night {
+  --dunes-plate: url("/artwork/desert-dunes-night-ascii.webp");
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: var(--dune-night);
+}
+.folio-home-page[data-twilight] .artwork-dunes canvas { visibility: hidden !important; }
+.folio-home-page[data-twilight] .artwork-dunes[data-assembly="complete"]::after {
+  z-index: 1;
+  background-image: url("/artwork/desert-dunes-ascii.webp");
+}
+.folio-home-page[data-twilight] :is(.folio-key, .folio-raised-control, .ascii-art-frame, .folio-space-card, .folio-contact-panel) {
+  transition: background-color .55s, border-color .55s, box-shadow .55s, color .45s;
+}
 .dune-brush {
   position: absolute;
   z-index: 3;
