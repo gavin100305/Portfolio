@@ -43,6 +43,49 @@ export function ThemeToggle() {
       try { localStorage.setItem("gavin:professional-theme", next); } catch {}
     };
     const shell = event.currentTarget.closest<HTMLElement>(".professional-shell");
+    if (shell?.dataset.glyphs) {
+      const dark = next === "dark";
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      if (motion.matches) {
+        apply();
+        return;
+      }
+      busy.current = true;
+      setChanging(true);
+      const duration = 2450;
+      const sky = [
+        { backgroundColor: "#fff", "--dune-night": "0" },
+        { backgroundColor: "#fff7e9", "--dune-night": "0.16", offset: 0.18 },
+        { backgroundColor: "#ffd2a6", "--dune-night": "0.36", offset: 0.37 },
+        { backgroundColor: "#935879", "--dune-night": "0.5", offset: 0.5 },
+        { backgroundColor: "#252552", "--dune-night": "0.64", offset: 0.63 },
+        { backgroundColor: "#09142c", "--dune-night": "0.84", offset: 0.82 },
+        { backgroundColor: "#000", "--dune-night": "1" },
+      ];
+      shell.dataset.twilight = next;
+      const sunset = shell.animate(sky, {
+        direction: dark ? "normal" : "reverse",
+        duration, easing: "cubic-bezier(.32,0,.68,1)", fill: "both",
+      });
+      const switchTheme = window.setTimeout(apply, duration / 2);
+      const skip = () => sunset.cancel();
+      cancelTransition.current = skip;
+      motion.addEventListener("change", skip, { once: true });
+      try {
+        await sunset.finished.catch(() => {});
+      } finally {
+        clearTimeout(switchTheme);
+        if (root.dataset.professionalTheme !== next) apply();
+
+        sunset.cancel();
+        delete shell.dataset.twilight;
+        motion.removeEventListener("change", skip);
+        cancelTransition.current = undefined;
+        busy.current = false;
+        setChanging(false);
+      }
+      return;
+    }
     const pond = shell?.querySelector(":scope > .folio-pond[data-filled]");
     const motion = window.matchMedia(pond ? "(prefers-reduced-motion: reduce)" : elaborateMotionDisabledQuery);
     if (typeof document.startViewTransition !== "function" || motion.matches) {
