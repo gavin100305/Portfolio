@@ -6,7 +6,7 @@ import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, ty
 import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type ArtworkId, type Scene, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
 import { DuneArtwork } from "./dune-artwork";
-import { PondGlass, PondNote } from "./pond-glass";
+import { PondGlass, ArtworkHint } from "./pond-glass";
 import { ScenicArtwork } from "./scenic-artwork";
 import { touchMotionQuery } from "./motion-preferences";
 
@@ -170,7 +170,7 @@ export function ArtworkFrame() {
   return <figure className="artwork-frame" data-pond-glass={active === "pond" ? glass : undefined}>
     <div className="ascii-frame-slot">
       {active === "pond" && glass !== "broken" && glass !== "repairing" &&
-        <PondNote key={glass} label={glassLabels[glass]} />}
+        <ArtworkHint key={glass} label={glassLabels[glass]} />}
       <div className="ascii-stage-slot" aria-hidden="true" />
       <div className="ascii-art-frame">
         <div className="ascii-stage" ref={stageRef}>

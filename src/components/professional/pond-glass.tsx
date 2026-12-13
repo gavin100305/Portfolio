@@ -96,7 +96,7 @@ function paneFragments({ x, y, seed }: Impact) {
   return shards;
 }
 
-export function PondNote({ label }: { label: string }) {
+export function ArtworkHint({ label }: { label: string }) {
   const [spot, setSpot] = useState(0);
   function move() {
     const count = matchMedia("(min-width: 1200px)").matches ? 6 : 4;
