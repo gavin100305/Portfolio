@@ -286,7 +286,7 @@ html[data-professional-theme="dark"] .folio-moon { display: none; }
 .artwork-dunes { --dunes-plate: url("/artwork/desert-dunes-ascii.webp"); overflow: hidden; background: #faf8f2; }
 html[data-professional-theme="dark"] .artwork-dunes { --dunes-plate: url("/artwork/desert-dunes-night-ascii.webp"); background: #070c21; }
 /* Enlarge the original ASCII lettering with a feathered crop of the same poster. */
-.artwork-dunes[data-assembly="complete"]::after {
+.artwork-dunes:is([data-assembly="running"], [data-assembly="complete"])::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -297,6 +297,10 @@ html[data-professional-theme="dark"] .artwork-dunes { --dunes-plate: url("/artwo
   mask-composite: intersect;
   transform: scale(1.55);
   transform-origin: 50% 7%;
+}
+.artwork-dunes[data-assembly="running"]::after {
+  opacity: min(1, calc(20 * var(--dune-name-progress, 0)));
+  transform: scale(calc(1 + .55 * var(--dune-name-progress, 0)));
 }
 .artwork-scenic .dunes-poster { object-fit: fill; }
 .dunes-poster[data-dune-poster="dark"] { display: none; }

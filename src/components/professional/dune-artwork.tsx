@@ -41,6 +41,7 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
       assembly = 1;
       assembled.current = true;
       host!.dataset.assembly = "complete";
+      host!.style.removeProperty("--dune-name-progress");
     }
 
     function sync() {
@@ -67,6 +68,10 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
         if (assembly < 1) {
           assembly = Math.min(1, assembly + step / assemblyDuration);
           if (assembly === 1) finishAssembly();
+          else if (assembly > .74) {
+            const p = (assembly - .74) / .26;
+            host!.style.setProperty("--dune-name-progress", String(p * p * (3 - 2 * p)));
+          }
         } else {
           elapsed += step / 1000;
         }
