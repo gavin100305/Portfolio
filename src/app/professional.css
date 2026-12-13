@@ -1590,6 +1590,24 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
   .pond-fragments, .pond-pane::after { display: none; }
 }
 
+.dune-wind {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 25;
+  pointer-events: none;
+}
+.folio-home-page[data-glyphs] .dune-wind { position: absolute; bottom: auto; z-index: -1; }
+/* Avoid a mirrored occlusion rectangle on the WebGL landscape in Chromium. */
+.folio-home-page[data-glyphs] .ascii-stage { opacity: .999; }
+.folio-home-page[data-glyphs] :is(h2, .folio-introduction, .folio-footer, .artwork-caption, .folio-gallery > p) {
+  text-shadow: 0 0 3px var(--folio-background), 0 0 6px var(--folio-background), 0 0 10px var(--folio-background);
+}
+.folio-home-page[data-glyphs] :is(.folio-introduction p, .folio-footer-signoff, .folio-footer-link, .folio-footer-bottom, .folio-gallery > p) {
+  color: color-mix(in srgb, var(--folio-foreground) 85%, var(--folio-background));
+}
+.folio-home-page[data-glyphs] :is(.folio-raised-control, button) { text-shadow: none; }
 .folio-home-page[data-glyphs] .folio-footer {
   padding-bottom: clamp(54px, 6vw, 88px);
   border-top: 0;
