@@ -1589,3 +1589,20 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
 @media (prefers-reduced-motion: reduce) {
   .pond-fragments, .pond-pane::after { display: none; }
 }
+
+.folio-home-page[data-glyphs] .folio-footer {
+  padding-bottom: clamp(54px, 6vw, 88px);
+  border-top: 0;
+}
+.folio-home-page[data-glyphs] .folio-footer-bottom { justify-content: center; gap: 24px; }
+
+.dune-horizon {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.folio-home-page[data-glyphs] .dune-horizon { display: block; }
