@@ -13,6 +13,16 @@ const trails = [
   { x: .71, y: .62, right: .97, rise: .16, spread: .035, duration: 7.1 },
 ];
 
+// Both the artwork and its footer crops use the same sparse wind trails.
+export const duneGrains = trails.flatMap(trail => Array.from({ length: 28 }, (_, index) => ({
+  trail,
+  start: (index * .61803398875) % 1,
+  offset: Math.sin(index * 8.67) * trail.spread,
+  speed: .85 + (index % 7) * .092,
+  size: 1.2 + (index % 5) * .70,
+  shadow: index % 3 === 0,
+})));
+
 function feather(value: number) {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);
@@ -52,15 +62,6 @@ export function createDuneMotion(image: HTMLImageElement, light: boolean) {
   const mask = makeCloudMask();
   const clouds = document.createElement("canvas");
   const context = clouds.getContext("2d");
-  const grains = trails.flatMap(trail => Array.from({ length: 28 }, (_, index) => ({
-    trail,
-    start: (index * .61803398875) % 1,
-    offset: Math.sin(index * 8.67) * trail.spread,
-    speed: .85 + (index % 7) * .092,
-    size: 1.2 + (index % 5) * .70,
-    color: light ? (index % 3 === 0 ? "#ad5a22" : "#fff5d6") : "#ffe7ac",
-  })));
-
   return {
     resize(pixelWidth: number, pixelHeight: number) {
       if (!context || !mask) return;
@@ -94,7 +95,7 @@ export function createDuneMotion(image: HTMLImageElement, light: boolean) {
 
       // Short, staggered strokes follow the slope as wind lifts grains off the surface.
       const scale = Math.max(.68, width / 675);
-      for (const { trail, start, offset, speed, size, color } of grains) {
+      for (const { trail, start, offset, speed, size, shadow } of duneGrains) {
         const phase = (start + time * speed / trail.duration) % 1;
         const gust = .65 + .35 * Math.sin(time * .66 - trail.x * 13) ** 2;
         const life = Math.sin(phase * Math.PI) ** 2;
@@ -102,7 +103,7 @@ export function createDuneMotion(image: HTMLImageElement, light: boolean) {
         const y = (trail.y - trail.rise * phase + offset - Math.sin(phase * Math.PI) * .014) * height;
         const opacity = entrance * gust * life * (light ? .65 : .76);
         const length = size * scale;
-        display.fillStyle = color;
+        display.fillStyle = light ? (shadow ? "#ad5a22" : "#fff5d6") : "#ffe7ac";
         display.globalAlpha = opacity * .32;
         display.fillRect(x - length, y + .32 * scale, length, .68 * scale);
         display.globalAlpha = opacity;
