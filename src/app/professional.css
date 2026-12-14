@@ -1694,3 +1694,53 @@ html:is([data-folio-intro="pending"],[data-folio-intro="leaving"]) .dune-brush +
   z-index: -1;
 }
 .folio-home-page[data-glyphs] .dune-horizon { display: block; }
+
+.grove-forest {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  z-index: -1;
+  pointer-events: none;
+  animation: grove-wake 1.25s ease-out both;
+}
+.grove-forest[data-closing=true] { animation: grove-sleep .84s ease-in both; }
+.grove-forest canvas {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+.grove-forest canvas:nth-child(-n+2) {
+  height: 100%;
+  opacity: .28;
+  mask-image: linear-gradient(to right, #000, #0007 32%, transparent 82%);
+}
+.grove-forest canvas:nth-child(2) {
+  left: auto;
+  right: 0;
+  mask-image: linear-gradient(to left, #000, #0007 32%, transparent 82%);
+}
+html[data-professional-theme=dark] .grove-forest canvas:nth-child(-n+2) { opacity: .4; }
+.folio-home-page[data-forest] :is(.folio-contours, .folio-page-artwork) {
+  opacity: 0;
+  transition: opacity .8s;
+}
+.grove-forest::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: radial-gradient(ellipse 38% 19% at 14% 12%,#f1eab331,transparent),
+    radial-gradient(ellipse 47% 22% at 89% 68%,#bdd68625,transparent);
+  animation: grove-mist 18s ease-in-out infinite alternate;
+}
+html[data-professional-theme=dark] .grove-forest::before {
+  background: radial-gradient(ellipse 38% 18% at 8% 10%, #17513626, transparent),
+    radial-gradient(ellipse 34% 21% at 97% 65%, #19443b30, transparent);
+}
+@keyframes grove-mist { to { transform: translate3d(4%,2%,0); } }
+@keyframes grove-wake { from { opacity:0; } to { opacity:1; } }
+@keyframes grove-sleep { from { opacity:1; } to { opacity:0; } }
+@media (prefers-reduced-motion: reduce) {
+  .grove-forest, .grove-forest::before, .grove-forest[data-closing=true] { animation:none; }
+}
