@@ -95,7 +95,7 @@ export function leafPalette(dark: boolean) {
     c.strokeStyle = vein;
     c.lineWidth = 2.15;
     c.stroke();
-    return plate;
+    return Object.assign(plate, { tipOffset: tip / plate.width });
   });
 }
 
@@ -185,14 +185,8 @@ export function woodland(canvas: HTMLCanvasElement, w: number, h: number, dark: 
     c.translate(w, 0);
     c.scale(-1, 1);
   }
-  const shade = c.createLinearGradient(0, 0, w, 0);
-  shade.addColorStop(0, dark ? "#051310" : "#c5cdb8");
-  shade.addColorStop(0.53, dark ? "#10211c" : "#eaefde");
-  shade.addColorStop(1, dark ? "#040908" : "#f8fbe8");
-  c.fillStyle = shade;
-  c.fillRect(0, 0, w, h);
   for (let layer = 0; layer < 3; layer++) {
-    const tint = dark ? ["#16433f", "#0a2624", "#030f0d"] : ["#b5cc9f", "#94b182", "#648254"];
+    const tint = dark ? ["#334235", "#475043", "#56604b"] : ["#b5bbac", "#858e7c", "#636f60"];
     for (let i = 0; i < 7 - layer * 2; i++) {
       const x = rng() * w * (1 - layer * 0.25);
       const width = (0.012 + rng() * 0.053) * w * (layer + 1);
@@ -230,14 +224,6 @@ export function woodland(canvas: HTMLCanvasElement, w: number, h: number, dark: 
           c.fill();
         }
       }
-    }
-    for (let y = 0; y < h; y += 260) {
-      const x = w * (0.2 + rng() * 0.7);
-      const fog = c.createRadialGradient(x, y, 0, x, y, w * 0.78);
-      fog.addColorStop(0, dark ? "#385f4b35" : "#fffde8a5");
-      fog.addColorStop(1, dark ? "#34757700" : "#fffde800");
-      c.fillStyle = fog;
-      c.fillRect(0, y - w, w, w * 2);
     }
   }
   c.globalAlpha = 1;

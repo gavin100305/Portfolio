@@ -1,3 +1,4 @@
+import { canopyLight, dew, pollenField } from "./grove-weather";
 import { fireflyShift } from "./grove-transition";
 import {
   barkPalette,
@@ -43,6 +44,7 @@ type Leaf = {
   fold: number;
   tint: number;
   lost: number;
+  wet: boolean;
 };
 type Branch = {
   boughs: Limb[][];
@@ -183,6 +185,7 @@ function makeBranch(side: number, top: number, span: number, seed: number): Bran
           fold: (0.63 + rng() * 0.48) * (seed % 3 === 1 ? 0.73 : 1),
           tint: Math.floor(rng() * 18),
           lost: -20,
+          wet: false,
         });
       }
     }
@@ -276,7 +279,7 @@ function makeBranch(side: number, top: number, span: number, seed: number): Bran
 
 export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLElement) {
   shell.dataset.forest = "awake";
-  const trees = host.querySelectorAll("canvas");
+  const trees = Array.from(host.querySelectorAll("canvas"));
   const air = trees[2],
     ctx = air.getContext("2d")!;
   const lanterns = trees[3];
@@ -292,13 +295,16 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
     prev = 0,
     raf = 0,
     dirty = true;
-  let leaves: HTMLCanvasElement[] = [];
+  let leaves: ReturnType<typeof leafPalette> = [];
   let branches: Branch[] = [];
   let grain: CanvasPattern | null = null;
   let bark: ReturnType<typeof barkPalette> = [];
   let trunks: ReturnType<typeof trunk>[] = [];
   let banks: ReturnType<typeof forestFloor>[] = [];
   const falling: Falling[] = [];
+  const drops: (Point & { born: number; r: number })[] = [];
+  const pollen = pollenField();
+
   const rng = randomStream(41491);
   const flies = Array.from({ length: 176 }, (_, i) => ({
     seed: rng(),
@@ -342,6 +348,18 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
       woodland(trees[side], depth, height, dark, side);
     }
     leaves = leafPalette(dark);
+    // Tint the same leaf silhouettes so their tips still line up when they detach.
+    for (const leaf of leaves.slice(0, 5)) {
+      const warm = document.createElement("canvas");
+      warm.width = leaf.width;
+      warm.height = leaf.height;
+      const paint = warm.getContext("2d")!;
+      paint.filter = dark
+        ? "sepia(.85) brightness(1.55) saturate(1.5)"
+        : "sepia(.95) brightness(1.95) saturate(1.65)";
+      paint.drawImage(leaf, 0, 0);
+      leaves.push(Object.assign(warm, { tipOffset: leaf.tipOffset }));
+    }
     bark = barkPalette(dark);
     grain = ctx.createPattern(bark[8], "repeat");
     grain?.setTransform(new DOMMatrix().scale(0.38, 0.44));
@@ -376,9 +394,13 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
     branches.forEach((b, i) => {
       b.origin = compact ? -4 : trunks[b.side].profile(b.top) - b.limbs[0].r * 0.75;
       b.appeared = previous[i]?.appeared ?? Infinity;
+      b.leaves.forEach((l, j) => {
+        if (j % 17 === 3) l.tint = 18 + (l.tint % 5);
+      });
     });
     paintTrunks();
     falling.length = 0;
+    drops.length = 0;
   }
   function brush(e: PointerEvent) {
     if (reduced.matches || (e.target instanceof Element && e.target.closest("a,button,[role=slider]")))
@@ -442,7 +464,7 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
       }
     }
     for (let i = b.boughs.length - 1; i >= 0; i--) drawBough(ctx, b.boughs[i], sign, dark, grain);
-    for (const l of b.leaves) {
+    for (const [i, l] of b.leaves.entries()) {
       const stem = b.limbs[l.limb];
       const scale = ease((growth - stem.delay - 0.11 - l.at * 0.05) / 0.24) * ease((time - l.lost - 6) / 2.2);
       const curve = 2 * l.at * (1 - l.at);
@@ -452,18 +474,33 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
       const flicker = Math.sin(time * 2.6 + l.x * 0.034 + l.tint) * (0.045 + 0.05 * Math.abs(wind));
       const angle = stem.angle + l.angle * scale + wind * 0.106 + flicker + b.kick * 1.4;
       l.turn = b.side ? Math.PI - angle : angle;
-      blade(ctx, leaves[l.tint], l.x, l.y, l.turn, l.length * scale, l.fold * (0.86 + flicker));
+      const fold = l.fold * (0.86 + flicker);
+      blade(ctx, leaves[l.tint], l.x, l.y, l.turn, l.length * scale, fold);
+      if (reduced.matches || i % 9 || scale < 0.97 || Math.sin(l.turn) < 0.16) continue;
+      const cycle = (time + b.top * 0.038 + i * 1.7) % 14;
+      const tip = (l.length * scale * 169) / 180 - 0.8;
+      const offset = leaves[l.tint].tipOffset * l.length * scale * fold;
+      const x = l.x + Math.cos(l.turn) * tip - Math.sin(l.turn) * offset;
+      const y = l.y + Math.sin(l.turn) * tip + Math.cos(l.turn) * offset;
+      const r = Math.min(2.85, l.length * 0.051);
+      if (cycle < 5) {
+        dew(ctx, x, y, r * ease(cycle / 4), 1 + 0.5 * ease(cycle - 4));
+        l.wet = true;
+      } else if (l.wet) {
+        if (cycle < 5.15) drops.push({ x, y, r, born: time });
+        l.wet = false;
+      }
     }
   }
   function glow(x: number, y: number, size: number, pulse: number) {
     const halo = lights.createRadialGradient(x, y, 0, x, y, size);
-    halo.addColorStop(0, dark ? "#ffdf5999" : "#ffb32888");
-    halo.addColorStop(0.28, dark ? "#ffc41436" : "#ed901d32");
+    halo.addColorStop(0, dark ? "#ffdf5999" : "#efbe505e");
+    halo.addColorStop(0.28, dark ? "#ffc41436" : "#cda84420");
     halo.addColorStop(1, "#ffcc0000");
     lights.globalAlpha = pulse;
     lights.fillStyle = halo;
     lights.fillRect(x - size, y - size, size * 2, size * 2);
-    lights.fillStyle = dark ? "#fffbbb" : "#af6008";
+    lights.fillStyle = dark ? "#fffbbb" : "#98712b";
     lights.beginPath();
     lights.ellipse(x, y, size * 0.093, size * 0.063, -0.8, 0, tau);
     lights.fill();
@@ -492,13 +529,34 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
       0.67 * Math.sin(time * 1.24 - y * 0.004) +
       0.29 * Math.sin(time * 2.08 - y * 0.009) +
       0.21 * Math.cos(time * 0.45);
+    const parallax = reduced.matches ? 0 : clamp(scroll / Math.max(1, height - view)) * height * 0.08;
+    for (const tree of trees.slice(0, 2)) {
+      tree.style.transform = `translateY(${parallax}px) scaleY(${reduced.matches ? 1 : 0.92})`;
+      tree.style.transformOrigin = "top";
+    }
     for (const b of branches) {
       if (b.top < top - 340 || b.top > bottom + 340) continue;
       if (b.appeared === Infinity) {
         if (b.top > scroll + view + 110 || b.top < scroll - 110) continue;
         b.appeared = time;
       }
-      branchAt(b, dt, wind(b.top));
+      const phase = (time + 12 - ((b.top * 0.0012 + b.side * 1.15) % 12)) % 12;
+      const gust = reduced.matches ? 0 : ease((phase - 4) / 1.2) * (1 - ease((phase - 5.2) / 1.8));
+      branchAt(b, dt, wind(b.top) + (b.side ? -1 : 1) * gust * 1.85);
+      if (gust > 0.93 && time - b.last > 5 && time - b.appeared > 2.6) {
+        const candidates = b.leaves.filter((l) => time - l.lost > 10 && l.y > scroll && l.y < scroll + view);
+        const leaf = candidates.find((l) => l.tint >= 18) ?? candidates[0];
+        if (leaf) {
+          b.last = time;
+          leaf.lost = time;
+          falling.push({
+            ...leaf,
+            born: time,
+            vx: 92,
+            vy: 7,
+          });
+        }
+      }
     }
     for (const [side, tree] of trunks.entries()) {
       const region = Math.min(bottom, height) - top;
@@ -530,6 +588,19 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
         ctx.restore();
       }
     }
+    canopyLight(ctx, width, top, bottom, dark, time, wind);
+    if (!dark) pollen(ctx, width, top, bottom, time, wind);
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const drop = drops[i],
+        age = time - drop.born;
+      if (age > 1.25) {
+        drops.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = 1 - ease((age - 0.75) * 2);
+      dew(ctx, drop.x + wind(drop.y) * age * 11, drop.y + 410 * age * age, drop.r * 0.83, 1.25 + age);
+    }
+    ctx.globalAlpha = 1;
     for (let i = falling.length - 1; i >= 0; i--) {
       const l = falling[i],
         age = time - l.born;

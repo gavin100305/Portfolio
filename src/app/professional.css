@@ -1713,36 +1713,29 @@ html:is([data-folio-intro="pending"],[data-folio-intro="leaving"]) .dune-brush +
 }
 .grove-forest canvas:nth-child(-n+2) {
   height: 100%;
-  opacity: .28;
-  mask-image: linear-gradient(to right, #000, #0007 32%, transparent 82%);
+  opacity: .19;
+  mask-image: linear-gradient(to right, #000, #0008 33%, transparent 78%);
 }
 .grove-forest canvas:nth-child(2) {
   left: auto;
   right: 0;
-  mask-image: linear-gradient(to left, #000, #0007 32%, transparent 82%);
+  mask-image: linear-gradient(to left, #000, #0008 33%, transparent 78%);
 }
-html[data-professional-theme=dark] .grove-forest canvas:nth-child(-n+2) { opacity: .4; }
+.grove-forest canvas:nth-child(3) {
+  filter: drop-shadow(2px 9px 7px rgb(32 37 29 / 12%));
+}
+html[data-professional-theme=dark] .grove-forest canvas:nth-child(3) { filter: none; }
+@media (max-width: 939px) {
+  .grove-forest canvas:nth-child(-n+2) { opacity: .085; }
+}
 .folio-home-page[data-forest] :is(.folio-contours, .folio-page-artwork) {
   opacity: 0;
   transition: opacity .8s;
 }
-.grove-forest::before {
-  position: absolute;
-  content: "";
-  inset: 0;
-  background: radial-gradient(ellipse 38% 19% at 14% 12%,#f1eab331,transparent),
-    radial-gradient(ellipse 47% 22% at 89% 68%,#bdd68625,transparent);
-  animation: grove-mist 18s ease-in-out infinite alternate;
-}
-html[data-professional-theme=dark] .grove-forest::before {
-  background: radial-gradient(ellipse 38% 18% at 8% 10%, #17513626, transparent),
-    radial-gradient(ellipse 34% 21% at 97% 65%, #19443b30, transparent);
-}
-@keyframes grove-mist { to { transform: translate3d(4%,2%,0); } }
 @keyframes grove-wake { from { opacity:0; } to { opacity:1; } }
 @keyframes grove-sleep { from { opacity:1; } to { opacity:0; } }
 @media (prefers-reduced-motion: reduce) {
-  .grove-forest, .grove-forest::before, .grove-forest[data-closing=true] { animation:none; }
+  .grove-forest, .grove-forest[data-closing=true] { animation:none; }
 }
 
 html[data-grove-transition]::view-transition-group(*) { animation: none; }
