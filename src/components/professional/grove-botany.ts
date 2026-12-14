@@ -242,3 +242,179 @@ export function woodland(canvas: HTMLCanvasElement, w: number, h: number, dark: 
   }
   c.globalAlpha = 1;
 }
+
+// The same silhouette drives the bark, the forks and the buttress roots.
+// Work in document coordinates so each trunk continues through every section.
+export function trunk(side: number, height: number, radius: number, dark: boolean) {
+  const rng = randomStream(side ? 5397 : 2351);
+  const phase = side * 4.78;
+  const profile = (y: number) => {
+    const root = Math.max(0, 1 - (height - y) / (radius * 2.2));
+    return (
+      radius *
+      (0.64 +
+        (0.37 * y) / height +
+        0.52 * (noise(18, y / 440 + phase) - 0.5) +
+        0.14 * (noise(42, y / 155 + phase) - 0.5) +
+        0.068 * (noise(73, y / 43 + phase) - 0.5) +
+        1.74 * root ** 2.7)
+    );
+  };
+  const canvas = document.createElement("canvas");
+  const ratio = Math.min(devicePixelRatio, 1.4, 7900 / height);
+  canvas.width = Math.ceil(radius * 3.25 * ratio);
+  canvas.height = Math.ceil(height * ratio);
+  const c = canvas.getContext("2d")!;
+
+  const values = Float32Array.from({ length: 8192 }, () => rng());
+  function noise(x: number, y: number) {
+    const ix = Math.floor(x),
+      iy = Math.floor(y);
+    const u = x - ix,
+      v = y - iy;
+    const a = u * u * (3 - 2 * u),
+      b = v * v * (3 - 2 * v);
+    const k = ix + iy * 197;
+    return (
+      (values[k & 8191] * (1 - a) + values[(k + 1) & 8191] * a) * (1 - b) +
+      (values[(k + 197) & 8191] * (1 - a) + values[(k + 198) & 8191] * a) * b
+    );
+  }
+  function paint(
+    forks: { top: number; origin: number; limbs: { angle: number; r: number; length: number }[] }[],
+  ) {
+    const pixels = c.createImageData(canvas.width, canvas.height);
+    const joints = forks.map(({ top, origin, limbs }) => {
+      const { angle, r, length } = limbs[0];
+      return { top, origin, r, length, cos: Math.cos(angle), sin: Math.sin(angle) };
+    });
+    // Keep just the preceding row of the height map for surface normals.
+    const previous = new Float32Array(canvas.width);
+    const scars = Array.from({ length: Math.ceil(height / 550) }, (_, i) => ({
+      x: 0.26 + 0.5 * rng(),
+      y: 550 * (i + 0.25 + 0.5 * rng()),
+      r: Math.min(radius * 0.16, 6 + 10 * rng()),
+    }));
+    for (let row = 0; row < canvas.height; row++) {
+      const y = row / ratio;
+      const width = profile(y);
+      const flare = Math.max(0, 1 - (height - y) / (radius * 1.85)) ** 1.6;
+      const scar = scars[Math.floor(y / 550)];
+      const edge =
+        width + Math.min(5, radius * 0.07) * (noise(6, y * 0.087) + noise(4, y * 0.39) * 0.47 - 0.735);
+      const light = 0.84 + 0.32 * noise(27, y * 0.006);
+      const fork = joints.find((f) => Math.abs(y - f.top) < f.length + 4 * f.r);
+      const limit = fork ? Math.max(edge, fork.origin + fork.length + fork.r) : edge;
+      let left = 0;
+      for (let col = 0; col < Math.min(canvas.width, limit * ratio); col++) {
+        const x = col / ratio;
+        // Union the two wood volumes before sampling the grain. The rounded
+        // crotch and underside share a surface normal with the trunk.
+        let distance = edge - x,
+          bend = 0,
+          collarLight = 1,
+          alpha = 1;
+        if (fork) {
+          const { top, origin, r, length, cos, sin } = fork;
+          const along = (x - origin) * cos + (y - top) * sin;
+          const across = (y - top) * cos - (x - origin) * sin;
+          const limb =
+            r * (1 - 0.18 * Math.max(0, along / length)) -
+            Math.hypot(across, Math.min(0, along) + Math.max(0, along - length));
+          const blend =
+            r * (2.18 + 0.55 * Math.tanh(across / r)) * Math.max(0.1, 1 - 0.74 * Math.max(0, along / length));
+          const overlap = Math.max(0, 1 - Math.abs(distance - limb) / blend);
+          const weight = Math.min(1, Math.max(0, 0.5 + (0.5 * (limb - distance)) / blend));
+          distance = Math.max(distance, limb) + overlap * overlap * blend * 0.25;
+          // Carry the warped grain a little way into the trunk at the crotch.
+          const collar = Math.max(0, 1 - Math.hypot((x - origin) * 0.75, y - top) / (r * 2.85));
+          bend = Math.max(0, distance - (edge - x)) + r * 0.58 * collar * collar;
+          collarLight = 1 - weight * (0.17 + 0.53 * Math.tanh(across / r)) + 0.19 * overlap;
+          const fade = Math.min(1, Math.max(0, (along / length - 0.37) / 0.55));
+          // Keep the exposed underside opaque. Crossfade only inside the moving limb.
+          const inside = Math.min(1, Math.max(0, (limb / r + 0.06) * 4));
+          alpha = 1 - fade * fade * (3 - 2 * fade) * weight * inside;
+          if (along > length * 0.8) alpha *= Math.max(0, 1 - (along / length - 0.8) * 5 * weight);
+        }
+        if (distance <= 0 || alpha <= 0) continue;
+        // Project the surface onto a curved trunk. Let ridges spread around
+        // the roots and fold toward a branch rather than crossing the fork.
+        const u = Math.min(1, x / width);
+        const surface = Math.max(0, Math.min(1, (x - bend) / width));
+        const wrap = radius * (0.61 * surface + 0.39 * (1 - Math.sqrt(1 - surface * surface)));
+        // Spread the ribs of the trunk into buttress roots and shade the hollows.
+        const hollow = flare
+          ? Math.sin((u * 3.35 + 0.32 * noise(u * 6, y * 0.009) + side * 0.37) * Math.PI) ** 2
+          : 0;
+        const base =
+          0.59 * wrap + 0.41 * (x - bend) - 0.27 * width + flare * radius * (0.085 * hollow - 0.28 * u);
+        // Let grain part around old growth scars, then merge again below.
+        const rough = noise(x * 0.54, y * 0.47);
+        const fleck = rng();
+        const sx = (x - width * scar.x) / scar.r;
+        const sy = ((y - scar.y) / scar.r) * 0.7;
+        const d = sx * sx + sy * sy;
+        const knot = d < 5 ? Math.sqrt(d) + 0.14 * rough : 3;
+        const ridge =
+          base -
+          (scar.r * 1.45 * sx * Math.max(0, 1 - d / 60)) / (1 + d) +
+          11 * noise(base * 0.021, y * 0.009) +
+          3.7 * noise(base * 0.079, y * 0.023) +
+          1.45 * noise(base * 0.19, y * 0.091) +
+          0.68 * rough;
+        const vertical = y + 7 * noise(base * 0.07, y * 0.032) + 2 * rough;
+        // Break the long furrows into fibres of different lengths. Only
+        // weathered patches split deeply enough to expose dark inner bark.
+        const age = noise(base * 0.044, y * 0.019);
+        const flute = noise(ridge * 0.062, vertical * 0.009);
+        const fibre = noise(ridge * 0.21, vertical * 0.043);
+        const chips = noise(ridge * 0.4, vertical * 0.12);
+        const fissure = Math.max(0, 1 - Math.abs(flute + 0.27 * fibre + 0.14 * chips - 0.69) * 9);
+        const split = Math.max(0, 0.46 - fibre + 0.18 * (rough - 0.5));
+        const splinter = Math.max(0, 1 - Math.abs(fibre + 0.32 * chips + 0.11 * rough - 0.69) * 9);
+        const depth =
+          fissure * (0.15 + 0.81 * age) + split * (0.67 + chips) + splinter * (0.19 + 0.44 * flute);
+        const lip = Math.max(0, 1 - Math.abs(knot - 0.79) * 4);
+        const pit = Math.max(0, 1 - knot * 1.55);
+        const relief =
+          0.58 * flute + 0.31 * fibre + 0.18 * chips + 0.1 * rough - 0.54 * depth + 0.35 * lip - 0.56 * pit;
+        const dx = col ? (relief - left) * ratio : 0;
+        const dy = row ? (previous[col] - relief) * ratio : 0;
+        previous[col] = left = relief;
+        const sun =
+          (1 + flare * (0.37 - 1.25 * hollow)) *
+          (0.27 + 0.66 * Math.sin(u ** 1.52 * 2.76) + 0.07 * u) *
+          light *
+          collarLight;
+        const diffuse = Math.min(1.54, Math.max(0.27, 0.84 + dx * 1.23 + dy * 0.88));
+        const tone =
+          (dark ? 83 : 112) *
+          sun *
+          diffuse *
+          (0.84 + 0.37 * flute) *
+          (0.87 + 0.26 * fleck) *
+          Math.max(0.18, 1 - 0.68 * depth - 0.7 * pit);
+        // Cool grey lichen grows in speckled colonies between the moss.
+        const patch =
+          noise(x * 0.026, y * 0.016) +
+          0.44 * noise(x * 0.12, y * 0.096) +
+          0.28 * rough +
+          0.19 * fleck +
+          0.23 * flare;
+        const moss = Math.min(0.8, Math.max(0, (patch - 1.17) * 3.8));
+        const green = moss * (tone * 0.89 + 15);
+        const lichen =
+          Math.max(0, noise(x * 0.089, y * 0.073) + 0.54 * age + rough * 0.48 + fleck * 0.37 - 1.62) *
+          sun *
+          142;
+        const i = (row * canvas.width + col) * 4;
+        pixels.data[i] = tone * (1.07 - moss) + green * 0.68 + lichen + 5;
+        pixels.data[i + 1] = tone * 0.92 * (1 - moss) + green + lichen * 1.14 + 6;
+        pixels.data[i + 2] = tone * 0.78 * (1 - moss) + green * 0.48 + lichen * 0.98 + 8;
+        pixels.data[i + 3] = 255 * alpha * Math.min(1, distance * ratio);
+      }
+    }
+    c.putImageData(pixels, 0, 0);
+  }
+  return { canvas, ratio, profile, paint };
+}
