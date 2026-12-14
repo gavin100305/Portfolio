@@ -1746,3 +1746,21 @@ html[data-grove-transition]::view-transition-new(root) {
   56% { filter: sepia(.42) brightness(.86); }
   100% { filter: none; }
 }
+
+.meadow-field {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: -1;
+}
+.meadow-field canvas { display: block; width: 100%; }
+.meadow-field[data-closing=true] { animation: grove-sleep .84s ease-in both; }
+.folio-home-page[data-meadow] .folio-footer { padding-bottom: 66px; }
+.folio-home-page[data-meadow] .folio-contours { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .folio-home-page:has(> [data-folio-artwork="plateau"]) .folio-contours { transition: opacity .8s; }
+}
+@media (width < 1024px) {
+  .folio-home-page[data-meadow] .folio-footer { padding-bottom: 28px; }
+}
