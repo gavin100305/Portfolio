@@ -57,7 +57,7 @@ export function PageArtwork() {
       function schedule() {
         if (!frame && !disposed && !document.hidden &&
           root.dataset.folioIntro !== "pending" &&
-          (desired.current !== "desk" || active || outgoing)) {
+          ((desired.current !== "desk" && !shell?.dataset.forest) || active || outgoing)) {
           frame = requestAnimationFrame(draw);
         }
       }
@@ -109,7 +109,7 @@ export function PageArtwork() {
         previous = now;
         view.scroll = window.scrollY;
         view.dark = root.dataset.professionalTheme === "dark";
-        const id = desired.current;
+        const id = shell?.dataset.forest && desired.current === "grove" ? "desk" : desired.current;
         if (id !== (active?.id ?? "desk")) {
           const scene = sceneFor(id);
           if (scene || id === "desk") {
@@ -166,6 +166,7 @@ export function PageArtwork() {
       const bounds = new ResizeObserver(resize);
       const opening = new MutationObserver(sync);
       bounds.observe(shell);
+      opening.observe(shell, { attributes: true, attributeFilter: ["data-forest"] });
       opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro"] });
       window.addEventListener("resize", resize);
       window.addEventListener("pointermove", touch, { passive: true });
