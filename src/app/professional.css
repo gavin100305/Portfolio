@@ -1744,3 +1744,22 @@ html[data-professional-theme=dark] .grove-forest::before {
 @media (prefers-reduced-motion: reduce) {
   .grove-forest, .grove-forest::before, .grove-forest[data-closing=true] { animation:none; }
 }
+
+html[data-grove-transition]::view-transition-group(*) { animation: none; }
+html[data-grove-transition]::view-transition-group(grove-lights) { z-index: 1; }
+html[data-grove-transition]::view-transition-old(grove-lights) { display: none; }
+html[data-grove-transition]::view-transition-new(grove-lights),
+html[data-grove-transition]::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-grove-transition]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  mask-image: var(--grove-blooms, linear-gradient(transparent,transparent));
+  animation: grove-light-shift var(--grove-duration) ease-in-out both;
+}
+@keyframes grove-light-shift {
+  0%, 14% { filter: sepia(.55) brightness(.85); }
+  56% { filter: sepia(.42) brightness(.86); }
+  100% { filter: none; }
+}

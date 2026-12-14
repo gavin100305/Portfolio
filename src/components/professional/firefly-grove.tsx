@@ -68,6 +68,7 @@ export function FireflyGrove() {
             <canvas />
             <canvas />
             <canvas />
+            <canvas className="grove-lanterns" />
           </div>,
           shell,
         )}

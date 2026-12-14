@@ -2,6 +2,7 @@
 
 import { elaborateMotionDisabledQuery } from "./motion-preferences";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { groveTransition } from "./grove-transition";
 import { prepareAsciiTheme } from "./ascii-theme-transition";
 
 export function ThemeToggle() {
@@ -43,6 +44,25 @@ export function ThemeToggle() {
       try { localStorage.setItem("gavin:professional-theme", next); } catch {}
     };
     const shell = event.currentTarget.closest<HTMLElement>(".professional-shell");
+    if (shell?.querySelector('[data-folio-artwork="grove"]')) {
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      if (motion.matches) return apply();
+      const controller = new AbortController();
+      const skip = () => controller.abort();
+      busy.current = true;
+      setChanging(true);
+      cancelTransition.current = skip;
+      motion.addEventListener("change", skip, { once: true });
+      try {
+        await groveTransition(shell, next === "dark", apply, controller.signal);
+      } finally {
+        motion.removeEventListener("change", skip);
+        cancelTransition.current = undefined;
+        busy.current = false;
+        setChanging(false);
+      }
+      return;
+    }
     if (shell?.dataset.glyphs) {
       const dark = next === "dark";
       const motion = matchMedia("(prefers-reduced-motion: reduce)");

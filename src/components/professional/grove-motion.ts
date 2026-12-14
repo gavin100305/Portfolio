@@ -1,3 +1,4 @@
+import { fireflyShift } from "./grove-transition";
 import {
   barkPalette,
   blade,
@@ -278,6 +279,8 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
   const trees = host.querySelectorAll("canvas");
   const air = trees[2],
     ctx = air.getContext("2d")!;
+  const lanterns = trees[3];
+  const lights = lanterns.getContext("2d")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement;
   let width = 0,
@@ -325,6 +328,9 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
     air.height = Math.round((view + 480) * pixel);
     ctx.imageSmoothingQuality = "medium";
     air.style.height = view + 480 + "px";
+    lanterns.width = air.width;
+    lanterns.height = air.height;
+    lanterns.style.height = air.style.height;
     dirty = false;
     if (sameSize && !paletteChanged) return;
     const margin = Math.max(0, (width - 740) / 2);
@@ -450,18 +456,18 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
     }
   }
   function glow(x: number, y: number, size: number, pulse: number) {
-    const halo = ctx.createRadialGradient(x, y, 0, x, y, size);
+    const halo = lights.createRadialGradient(x, y, 0, x, y, size);
     halo.addColorStop(0, dark ? "#ffdf5999" : "#ffb32888");
     halo.addColorStop(0.28, dark ? "#ffc41436" : "#ed901d32");
     halo.addColorStop(1, "#ffcc0000");
-    ctx.globalAlpha = pulse;
-    ctx.fillStyle = halo;
-    ctx.fillRect(x - size, y - size, size * 2, size * 2);
-    ctx.fillStyle = dark ? "#fffbbb" : "#af6008";
-    ctx.beginPath();
-    ctx.ellipse(x, y, size * 0.093, size * 0.063, -0.8, 0, tau);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    lights.globalAlpha = pulse;
+    lights.fillStyle = halo;
+    lights.fillRect(x - size, y - size, size * 2, size * 2);
+    lights.fillStyle = dark ? "#fffbbb" : "#af6008";
+    lights.beginPath();
+    lights.ellipse(x, y, size * 0.093, size * 0.063, -0.8, 0, tau);
+    lights.fill();
+    lights.globalAlpha = 1;
   }
   function draw(now: number) {
     raf = 0;
@@ -476,10 +482,12 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
     if (dirty) resize();
     const scroll = -shell.getBoundingClientRect().top;
     const top = Math.max(0, Math.min(height - view - 480, Math.round(scroll - 240)));
-    air.style.transform = `translateY(${top}px)`;
+    lanterns.style.transform = air.style.transform = `translateY(${top}px)`;
     const bottom = top + view + 480;
     ctx.setTransform(pixel, 0, 0, pixel, 0, -top * pixel);
     ctx.clearRect(0, top, width, view + 480);
+    lights.setTransform(pixel, 0, 0, pixel, 0, -top * pixel);
+    lights.clearRect(0, top, width, view + 480);
     const wind = (y: number) =>
       0.67 * Math.sin(time * 1.24 - y * 0.004) +
       0.29 * Math.sin(time * 2.08 - y * 0.009) +
@@ -588,7 +596,14 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
       f.vy *= Math.exp(-dt * 2);
       if (f.y < top - 28 || f.y > bottom + 28) continue;
       const pulse = 0.19 + 0.8 * (0.5 + 0.5 * Math.sin(time * (1.3 + f.seed) + f.phase)) ** 2;
-      glow(f.x, f.y, 8 + f.depth * 16, pulse);
+      const shift = fireflyShift(lanterns, f, f.x, f.y - scroll, f.phase, pulse);
+      const strength = shift?.strength ?? 0;
+      glow(
+        f.x + (shift?.dx ?? 0),
+        f.y + (shift?.dy ?? 0),
+        (8 + f.depth * 16) * (1 + 0.72 * strength),
+        pulse + (1 - pulse) * strength * 0.86,
+      );
     }
     if (!reduced.matches) schedule();
   }
