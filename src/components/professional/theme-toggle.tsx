@@ -44,6 +44,38 @@ export function ThemeToggle() {
       try { localStorage.setItem("gavin:professional-theme", next); } catch {}
     };
     const shell = event.currentTarget.closest<HTMLElement>(".professional-shell");
+    if (shell?.dataset.meadow) {
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      if (motion.matches) return apply();
+      busy.current = true;
+      setChanging(true);
+      root.dataset.meadowLight = next;
+      let transition: ViewTransition | undefined;
+      const skip = () => transition?.skipTransition();
+      cancelTransition.current = skip;
+      motion.addEventListener("change", skip, { once: true });
+      try {
+        if (document.startViewTransition) {
+          transition = document.startViewTransition(() => {
+            shell.dispatchEvent(new Event("meadow-light"));
+            apply();
+          });
+          await transition.finished;
+        } else {
+          shell.dispatchEvent(new Event("meadow-light"));
+          apply();
+        }
+      } catch {
+        if (root.dataset.professionalTheme !== next) apply();
+      } finally {
+        delete root.dataset.meadowLight;
+        motion.removeEventListener("change", skip);
+        busy.current = false;
+        cancelTransition.current = undefined;
+        setChanging(false);
+      }
+      return;
+    }
     if (shell?.querySelector('[data-folio-artwork="grove"]')) {
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
       if (motion.matches) return apply();
