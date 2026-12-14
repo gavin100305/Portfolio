@@ -1,4 +1,3 @@
-import { fireflyShift } from "./grove-transition";
 import { createPondSwim } from "./artwork-pond";
 
 export type ArtworkViewport = {
@@ -18,11 +17,6 @@ export async function loadArtworkImage(src: string) {
   image.src = src;
   await image.decode();
   return image;
-}
-
-function noise(seed: number) {
-  const value = Math.sin(seed * 127.1 + 78.23) * 43758.5453;
-  return value - Math.floor(value);
 }
 
 export function makePagePond(images: HTMLImageElement[], view: ArtworkViewport): PageScene {
@@ -69,48 +63,6 @@ export function makePagePond(images: HTMLImageElement[], view: ArtworkViewport):
       ctx.globalAlpha = opacity;
       ctx.drawImage(wake, left, 0, laneWidth, bounds.height);
       ctx.globalAlpha = 1;
-    }
-  } };
-}
-
-export function makePageFireflies(): PageScene {
-  const flies = Array.from({ length: 102 }, (_, i) => ({
-    x: noise(i), y: noise(i + 71), depth: noise(i + 140), timing: noise(i + 215),
-  }));
-  const lantern = document.createElement("canvas");
-  lantern.width = lantern.height = 48;
-  const brush = lantern.getContext("2d")!;
-  const glow = brush.createRadialGradient(24, 24, 0, 24, 24, 24);
-  glow.addColorStop(0, "#fff9bc");
-  glow.addColorStop(.19, "#e6d964bd");
-  glow.addColorStop(.49, "#cfb73136");
-  glow.addColorStop(1, "#cfb73100");
-  brush.fillStyle = glow;
-  brush.fillRect(0, 0, 48, 48);
-
-  return { draw(ctx, view, time, opacity) {
-    const changing = !!ctx.canvas.style.viewTransitionName;
-    for (const fly of flies) {
-      const clock = time / (2.7 + fly.timing * 2.6) + fly.timing * 7;
-      const age = clock % 1 - (.12 + .43 * noise(Math.floor(clock) + fly.timing * 106));
-      const resting = age < 0 || age > .4;
-      if (resting && !changing) continue;
-      const flash = resting ? 0 : (1 - Math.exp(-age * 95)) * Math.exp(-age * 6.4) * (1 - (age / .4) ** 2);
-      const phase = time * (.23 + fly.depth * .26) + fly.timing * 24;
-      const drift = 21 + fly.depth * 60;
-      const x = fly.x * view.width + drift * (Math.sin(phase) + .24 * Math.sin(phase * 2.3));
-      const y = fly.y * view.height + drift * (.7 * Math.cos(phase * .72) + .25 * Math.sin(phase * 1.6));
-      const shift = fireflyShift(ctx.canvas, fly, x, y, fly.timing * 24, flash);
-      if (resting && !shift?.leading) continue;
-      const strength = shift?.strength ?? 0;
-      const size = (5 + 12 * fly.depth ** 2) * (1 + strength);
-      const px = x + (shift?.dx ?? 0), py = y + (shift?.dy ?? 0);
-      ctx.globalAlpha = Math.min(1, opacity * (flash * (1 + .65 * fly.depth) + (shift?.leading ? .52 * strength : 0)));
-      ctx.drawImage(lantern, px - size, py - size, size * 2, size * 2);
-      ctx.fillStyle = view.dark ? "#fff5b1" : "#806300";
-      ctx.beginPath();
-      ctx.arc(px, py, 1 + 1.25 * fly.depth, 0, Math.PI * 2);
-      ctx.fill();
     }
   } };
 }

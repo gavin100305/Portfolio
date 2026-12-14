@@ -56,9 +56,7 @@ export async function groveTransition(
   signal: AbortSignal,
 ) {
   const root = document.documentElement;
-  const canvas = shell.querySelector<HTMLCanvasElement>(
-    shell.dataset.forest ? ".grove-lanterns" : ".folio-page-artwork",
-  );
+  const canvas = shell.querySelector<HTMLCanvasElement>(".grove-lanterns");
   if (!canvas || !document.startViewTransition) return apply();
   const duration = 2250;
   const flight: Flight = { progress: 0, night, blooms: [], leaders: new Set() };

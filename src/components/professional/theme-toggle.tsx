@@ -76,7 +76,7 @@ export function ThemeToggle() {
       }
       return;
     }
-    if (shell?.querySelector('[data-folio-artwork="grove"]')) {
+    if (shell?.dataset.forest) {
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
       if (motion.matches) return apply();
       const controller = new AbortController();
