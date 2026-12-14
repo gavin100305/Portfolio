@@ -418,3 +418,135 @@ export function trunk(side: number, height: number, radius: number, dark: boolea
   }
   return { canvas, ratio, profile, paint };
 }
+
+// Small pockets of wood sorrel and fallen leaves settle between the roots.
+export function forestFloor(side: number, dark: boolean) {
+  const surface = document.createElement("canvas");
+  surface.width = 900;
+  surface.height = 400;
+  const c = surface.getContext("2d")!;
+  c.scale(2, 2);
+  const rand = randomStream(side ? 1234 : 8288);
+  const pockets = side
+    ? [
+        [20, 53, 76],
+        [121, 23, 56],
+        [218, 11, 74],
+        [314, 5, 41],
+      ]
+    : [
+        [4, 37, 66],
+        [88, 33, 54],
+        [168, 12, 55],
+        [256, 7, 63],
+      ];
+  // Soft contact shadows taper into the page under the spreading roots.
+  for (const [x, h, w] of pockets) {
+    c.save();
+    c.translate(x, 201);
+    c.scale(w * 1.95, h + 26);
+    const shade = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shade.addColorStop(0, dark ? "#020604f2" : "#231c13c4");
+    shade.addColorStop(0.53, dark ? "#02060598" : "#37261048");
+    shade.addColorStop(1, "#1a170d00");
+    c.fillStyle = shade;
+    c.fillRect(-1, -1, 2, 1);
+    c.restore();
+  }
+  const litter = dark
+    ? ["#4b3622", "#372517", "#68502d", "#25251a"]
+    : ["#92663d", "#675136", "#af7a41", "#504530"];
+  for (const [x, h, w] of pockets) {
+    for (let i = 0; i < 90; i++) {
+      const offset = rand() * 2 - 1;
+      c.save();
+      c.translate(x + offset * w * 1.27, 201 - rand() * h * 0.61 * (1 - offset * offset));
+      c.rotate((rand() - 0.5) * 1.27);
+      c.scale(3 + rand() * 18, 1 + rand() * 4);
+      c.fillStyle = litter[Math.floor(rand() * 4)];
+      c.beginPath();
+      c.moveTo(-1, 0);
+      c.quadraticCurveTo(0, -1.8, 1, 0.18);
+      c.quadraticCurveTo(-0.12, 1, -1, 0);
+      c.fill();
+      c.fillStyle = "#110e0b88";
+      c.fill();
+      c.restore();
+    }
+  }
+  // A whole stem pivots in the breeze, including all three folded leaflets.
+  const stems = [];
+  const leaf = document.createElement("canvas");
+  leaf.width = 132;
+  leaf.height = 252;
+  const p = leaf.getContext("2d")!;
+  for (const [cx, h, w] of pockets) {
+    for (let i = 0; i < Math.ceil(w * 0.55); i++) {
+      const offset = rand() * 2 - 1;
+      const x = cx + offset * w;
+      const size = (0.46 + 0.54 * rand()) * (0.58 + h / 98) * (1 - 0.38 * Math.abs(offset));
+      const height = (h + 22) * (0.24 + 0.95 * rand()) * (1 - offset * offset * 0.72);
+      const lean = offset * 0.55 + (rand() - 0.5) * 0.76;
+      const pixels = Math.ceil((height + 34) * 2);
+      p.clearRect(0, 0, leaf.width, leaf.height);
+      p.save();
+      p.translate(66, pixels);
+      p.scale(2, 2);
+      const tone = (dark ? 14 : 22) + rand() * 12;
+      const hue = 84 + rand() * 42;
+      p.strokeStyle = `hsl(${hue} 30% ${tone}%)`;
+      p.lineWidth = 0.65 + size * 0.55;
+      p.beginPath();
+      p.moveTo(0, 0);
+      p.quadraticCurveTo(-lean * height * 0.22, -height * 0.65, 0, -height);
+      p.stroke();
+      p.translate(0, -height);
+      p.scale(size, size * (0.42 + rand() * 0.55));
+      p.rotate(rand() * 0.98 - 0.49);
+      for (const angle of [-2.05, 0, 2.05]) {
+        p.save();
+        p.rotate(angle + rand() * 0.22);
+        p.scale(1, 0.72 + rand() * 0.44);
+        for (const sign of [-1, 1]) {
+          p.save();
+          p.scale(sign, 1);
+          p.beginPath();
+          p.moveTo(0, 0);
+          p.bezierCurveTo(3, -2, 12, -8, 10, -14);
+          p.bezierCurveTo(9, -18, 3, -18, 0, -13);
+          p.closePath();
+          const g = p.createLinearGradient(0, 0, 5, -17);
+          g.addColorStop(0, `hsl(${hue + 13} 43% ${tone * 0.38}%)`);
+          g.addColorStop(0.62, `hsl(${hue} 47% ${tone * (sign === 1 ? 1 : 0.72)}%)`);
+          g.addColorStop(1, `hsl(${hue - 9} 44% ${tone * 1.21}%)`);
+          p.fillStyle = g;
+          p.fill();
+          p.strokeStyle = "#c3d88130";
+          p.lineWidth = 0.58;
+          p.stroke();
+          p.restore();
+        }
+        p.restore();
+      }
+      p.restore();
+      const phase = rand() * tau;
+      // Short stems are sheltered by the roots. Bake them into the floor
+      // and reserve per-frame drawing for the tips exposed to the wind.
+      if (height < 37 || x < 0) {
+        c.save();
+        c.translate(x, 203);
+        c.rotate(lean);
+        c.drawImage(leaf, 0, 0, 132, pixels, -33, -pixels / 2, 66, pixels / 2);
+        c.restore();
+      } else {
+        const tip = document.createElement("canvas");
+        tip.width = leaf.width;
+        tip.height = pixels;
+        tip.getContext("2d")!.drawImage(leaf, 0, 0);
+        stems.push({ leaf: tip, x, lean, height, phase });
+      }
+    }
+  }
+  stems.sort((a, b) => b.height - a.height);
+  return { surface, stems };
+}
