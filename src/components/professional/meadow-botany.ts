@@ -226,3 +226,144 @@ export function blossom(
     size,
   );
 }
+
+// One side of a butterfly, with the forewing overlapping the scalloped hindwing.
+export function wing(blue: boolean, dark: boolean) {
+  return sprite(256, (c) => {
+    c.translate(-108, 0);
+    const rng = randomStream(blue ? 386 : 373);
+    for (const rear of [true, false]) {
+      c.save();
+      const path = new Path2D(
+        rear
+          ? "M3 0 Q92 -43 138 21 C170 49 135 94 114 92 Q105 109 90 101 Q76 118 63 105 Q44 115 34 91 Q16 85 3 0"
+          : "M0 8 C8 -32 69 -99 181 -117 Q212 -121 197 -84 C181 -36 154 -4 123 12 Q48 26 0 8",
+      );
+      c.fillStyle = "#201c19";
+      c.fill(path);
+      c.clip(path);
+      const g = c.createRadialGradient(16, 6, 3, 18, 0, rear ? 111 : 170);
+      const tones = blue
+        ? ["#252438", "#3472a9", "#78b7e1", "#243557", "#171723"]
+        : ["#54260e", dark ? "#b54411" : "#d45012", "#ffad31", "#cd5514", "#201b18"];
+      tones.forEach((v, i) => g.addColorStop([0, 0.24, 0.59, 0.8, 1][i], v));
+      c.fillStyle = g;
+      c.fillRect(0, -128, 220, 256);
+      c.strokeStyle = "#201a1a";
+      c.lineWidth = rear ? 19 : 25;
+      c.stroke(path);
+      for (let i = 0; i < 10; i++) {
+        const a = rear ? 0.13 + i * 0.134 : -1.15 + i * 0.14;
+        const x = Math.cos(a) * 228,
+          y = Math.sin(a) * 215;
+        c.beginPath();
+        c.moveTo(0, 2);
+        c.quadraticCurveTo(x * 0.38 + 22, y * 0.28, x, y);
+        c.lineWidth = blue ? 1.55 : 3.3;
+        c.strokeStyle = blue ? "#151f3880" : "#281b17";
+        c.stroke();
+      }
+      if (!rear) {
+        c.fillStyle = blue ? "#c7ebf5" : "#ffd994";
+        for (const [x, y, r] of [
+          [125, -76, 8],
+          [144, -67, 6],
+          [155, -56, 5],
+          [165, -83, 4],
+          [179, -96, 3],
+        ]) {
+          c.beginPath();
+          c.ellipse(x, y, r * 1.5, r, -0.49, 0, tau);
+          c.fill();
+        }
+      } else {
+        for (let k = 0; k < 6; k++) {
+          const a = 0.32 + k * 0.197;
+          const x = 128 * Math.cos(a),
+            y = 94 * Math.sin(a);
+          c.fillStyle = "#17141a";
+          c.beginPath();
+          c.ellipse(x, y, 9, 7, a, 0, tau);
+          c.fill();
+          c.fillStyle = blue ? "#9bcced" : "#ffb554";
+          c.beginPath();
+          c.arc(x - 1, y - 2, 3.2, 0, tau);
+          c.fill();
+        }
+      }
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(85, -56, 112, -40);
+      c.quadraticCurveTo(125, -20, 25, 0);
+      c.stroke();
+      for (let i = 0; i < 1100; i++) {
+        c.fillStyle = rng() > 0.5 ? "#00000024" : "#fff4d526";
+        c.fillRect(rng() * 210, rng() * 247 - 122, 1.4, 1.65);
+      }
+      for (let i = 0; i < 10; i++) {
+        const t = i / 10;
+        const x = rear ? 43 + t * 99 : 114 + 78 * Math.sin(t * 1.62);
+        const y = rear ? 91 + 9 * Math.sin(5 * t) - 58 * t ** 4 : 6 - t * 120;
+        c.fillStyle = "#fff3d5";
+        c.beginPath();
+        c.ellipse(x, y, 2 + rng() * 2, 2 + rng() * 3, t, 0, tau);
+        c.fill();
+      }
+      c.restore();
+    }
+  });
+}
+
+export function butterfly(c: Pen, plate: HTMLCanvasElement, size: number, beat: number, bank: number) {
+  c.save();
+  c.scale(size / 215, size / 215);
+  for (const side of [-1, 1]) {
+    c.save();
+    const angle = 0.13 + beat * 1.16 + side * bank;
+    c.globalAlpha *= 0.99 - 0.17 * beat + side * bank * 0.08;
+    c.rotate(side * (beat - 0.4) * 0.095);
+    c.transform(side * Math.cos(angle), -0.14 * Math.sin(angle), 0, 1, 0, 0);
+    c.drawImage(plate, -20, -128);
+    c.restore();
+  }
+  c.strokeStyle = "#292319";
+  c.lineWidth = 3;
+  for (const side of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(0, -33);
+    c.quadraticCurveTo(side * 5, -64, side * 33, -84);
+    c.stroke();
+    c.fillStyle = "#312719";
+    c.beginPath();
+    c.arc(side * 33, -84, 3, 0, tau);
+    c.fill();
+  }
+  for (const side of [-1, 1]) {
+    c.strokeStyle = "#31261d";
+    c.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      c.beginPath();
+      c.moveTo(0, -16 + i * 8);
+      c.lineTo(side * (15 + i * 3), -30 + i * 25);
+      c.lineTo(side * (28 + i * 3), -23 + i * 27);
+      c.stroke();
+    }
+  }
+  const body = c.createLinearGradient(-10, 0, 10, 0);
+  body.addColorStop(0, "#121418");
+  body.addColorStop(0.4, "#635947");
+  body.addColorStop(1, "#191715");
+  c.fillStyle = body;
+  c.beginPath();
+  c.arc(0, -39, 10, 0, tau);
+  c.fill();
+  c.beginPath();
+  c.ellipse(0, 8, 9, 54, 0, 0, tau);
+  c.fill();
+  c.fillStyle = "#675438";
+  c.beginPath();
+  c.ellipse(-2, -17, 5, 18, 0, 0, tau);
+  c.fill();
+  c.restore();
+}
