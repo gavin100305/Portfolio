@@ -4,9 +4,8 @@ import { useContext, useEffect, useRef } from "react";
 import { PageArtworkSelection } from "./page-artwork-palette";
 import { makePageSnow } from "./page-artwork-snow";
 import type { ArtworkId } from "./artwork-scenes";
-import { makePageFlowers } from "./page-artwork-flowers";
 import {
-  loadArtworkImage, loadContourPoints, makePageFireflies,
+  makePageFireflies,
   type ArtworkViewport, type PageScene,
 } from "./page-artwork-scenes";
 
@@ -19,12 +18,11 @@ type ActiveLayer = {
 export function PageArtwork() {
   const { artwork } = useContext(PageArtworkSelection);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const flowerLayer = useRef<HTMLDivElement>(null);
-  const desired = useRef(artwork);
+  const desired = useRef<ArtworkId>("desk");
   const resume = useRef<() => void>(() => {});
 
   useEffect(() => {
-    desired.current = artwork === "pond" ? "desk" : artwork;
+    desired.current = artwork === "pond" || artwork === "plateau" ? "desk" : artwork;
     resume.current();
   }, [artwork]);
 
@@ -39,8 +37,7 @@ export function PageArtwork() {
 
     function start() {
       const ctx = canvas.getContext("2d");
-      const gardenLayer = flowerLayer.current;
-      if (!ctx || !shell || !gardenLayer) return () => {};
+      if (!ctx || !shell) return () => {};
       const view: ArtworkViewport = {
         width: 0, height: 0, scroll: 0, pageHeight: 0, contourWidth: 0, dark: false,
       };
@@ -48,11 +45,9 @@ export function PageArtwork() {
       let frame = 0;
       let previous = 0;
       let disposed = false;
-      let garden: [Awaited<ReturnType<typeof loadContourPoints>>, HTMLImageElement[]] | undefined;
       let active: ActiveLayer | undefined;
       let outgoing: ActiveLayer | undefined;
       let elapsed = 0;
-      const requested = new Set<ArtworkId>();
 
       function schedule() {
         if (!frame && !disposed && !document.hidden &&
@@ -89,16 +84,6 @@ export function PageArtwork() {
       }
 
       function sceneFor(id: ArtworkId) {
-        if (id === "plateau") {
-          if (garden && gardenLayer) return makePageFlowers(gardenLayer, ...garden);
-          if (!requested.has(id)) {
-            requested.add(id);
-            Promise.all([
-              loadContourPoints(),
-              Promise.all([1, 2, 3, 4].map(index => loadArtworkImage(`/artwork/contour-meadow-${index}.webp`))),
-            ]).then(assets => { garden = assets; schedule(); }).catch(() => {});
-          }
-        }
         if (id === "snow" && shell) return makePageSnow(shell);
         if (id === "grove") return makePageFireflies();
       }
@@ -145,7 +130,6 @@ export function PageArtwork() {
           active.scene.draw(ctx!, view, active.time, ease);
           ctx!.restore();
         }
-        // Waiting for an image to decode does not require its own render loop.
         if (active || outgoing) schedule();
         else previous = 0;
       }
@@ -209,8 +193,5 @@ export function PageArtwork() {
     };
   }, []);
 
-  return <>
-    <canvas className="folio-page-artwork" data-artwork={artwork} ref={canvasRef} aria-hidden="true" />
-    <div className="folio-page-flowers" ref={flowerLayer} aria-hidden="true" />
-  </>;
+  return <canvas className="folio-page-artwork" data-artwork={artwork} ref={canvasRef} aria-hidden="true" />;
 }

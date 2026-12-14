@@ -177,18 +177,8 @@ body:has(.professional-shell)::-webkit-scrollbar,
   --folio-button-tone: #2c6c92;
   --folio-contour-reveal-color: var(--folio-contour-snow);
 }
-.folio-page-artwork, .folio-page-flowers { display: none; }
+.folio-page-artwork { display: none; }
 @media (min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .folio-page-flowers, .folio-flower-field {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    overflow: clip;
-    pointer-events: none;
-  }
-  .folio-flower-field { z-index: auto; }
-  .folio-flower-field canvas { position: absolute; display: block; }
   .folio-page-artwork {
     display: block;
     position: fixed;
