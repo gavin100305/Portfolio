@@ -115,3 +115,59 @@ export function blade(
   ctx.drawImage(plate, -0.8, -length / 3, length, (length * 2) / 3);
   ctx.restore();
 }
+
+// Draw the lengthwise fissures once. Reusing this texture keeps the bark
+// attached to its limb when the limb bends or grows.
+export function barkPalette(dark: boolean) {
+  // Leave the last tile unshaded for boughs with their own curved lighting.
+  return Array.from({ length: 9 }, (_, index) => {
+    const rng = randomStream(index * 811 + 753);
+    const tile = document.createElement("canvas");
+    tile.width = 192;
+    tile.height = 96;
+    const c = tile.getContext("2d")!;
+    const shade = c.createLinearGradient(0, 0, 0, 96);
+    const tones = dark
+      ? ["#91836a", "#544333", "#33291f", "#1c1613", "#100f0e", "#373227"]
+      : ["#948269", "#755c44", "#58412f", "#382a20", "#251c16", "#4a382a"];
+    [0, 0.13, 0.36, 0.62, 0.9, 1].forEach((v, k) => shade.addColorStop(v, tones[k]));
+    c.fillStyle = shade;
+    if (index < 8) c.fillRect(0, 0, 192, 96);
+    for (let i = 0; i < 320; i++) {
+      const x = rng() * 210 - 35,
+        y = rng() * 96,
+        length = 5 + rng() * 65;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let j = 1; j <= 7; j++) c.lineTo(x + (j * length) / 7, y + Math.sin(j * 0.7 + x) * 2 + rng() * 3);
+      c.strokeStyle = i % 3 ? "#0c09064a" : "#dfc39b3d";
+      c.lineWidth = 0.6 + rng() * 3;
+      c.stroke();
+    }
+    for (let i = 0; i < 1900; i++) {
+      const y = rng() * 96;
+      c.fillStyle = rng() > 0.45 ? "#09070159" : y < 20 ? "#b5bd797d" : "#bfaf8640";
+      c.fillRect(rng() * 192, y, rng() * 5, rng() * 2);
+    }
+    return tile;
+  });
+}
+
+export function wood(
+  ctx: Pen,
+  bark: HTMLCanvasElement,
+  length: number,
+  r: number,
+  end: number,
+  bend: number,
+) {
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.quadraticCurveTo(length * 0.38, bend - r * 0.88, length, -end);
+  ctx.arc(length, 0, end, -Math.PI / 2, Math.PI / 2);
+  ctx.quadraticCurveTo(length * 0.44, bend + r * 0.9, 0, r);
+  ctx.arc(0, 0, r, Math.PI / 2, Math.PI * 1.5);
+  ctx.clip();
+  const half = r + Math.abs(bend) * 0.6;
+  ctx.drawImage(bark, -r, -half, length + 2 * r, 2 * half);
+}
