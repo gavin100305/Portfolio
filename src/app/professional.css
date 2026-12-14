@@ -1764,3 +1764,50 @@ html[data-grove-transition]::view-transition-new(root) {
 @media (width < 1024px) {
   .folio-home-page[data-meadow] .folio-footer { padding-bottom: 28px; }
 }
+html[data-meadow-light] .folio-section-dock { view-transition-name: meadow-dock; }
+html[data-meadow-light]::view-transition-group(meadow-dock) { z-index: 2; }
+html[data-meadow-light] .meadow-field canvas { view-transition-name: meadow-wind; }
+html[data-meadow-light]::view-transition-group(*) { animation: none; }
+html[data-meadow-light]::view-transition-group(meadow-wind) { z-index: 1; }
+html[data-meadow-light]::view-transition-old(meadow-wind) { display: none; }
+html[data-meadow-light]::view-transition-new(meadow-wind),
+html[data-meadow-light]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+/* Daylight travels out from the same top-centre source as the live rays.
+   At dusk the last light retreats back towards that source. */
+@property --meadow-day {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 122%;
+}
+html[data-meadow-light] .professional-shell { transition: none; }
+html[data-meadow-light]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  mask-image: radial-gradient(ellipse farthest-corner at 50% -13%,
+    black calc(var(--meadow-day) - 7%), transparent calc(var(--meadow-day) + 7%)),
+    conic-gradient(from 90deg at 50% -13%, transparent 10deg, #000b 33deg,
+      transparent 42deg, #000b 58deg, transparent 65deg, #0006 75deg, transparent 89deg, #0006 105deg, transparent 115deg, #000b 122deg, transparent 138deg, #000b 147deg, transparent 170deg),
+    radial-gradient(ellipse farthest-corner at 50% -13%,
+      black var(--meadow-day), transparent calc(var(--meadow-day) + 20%));
+  mask-composite: add, intersect;
+  animation: meadow-dawn 1.9s linear both, meadow-golden-hour 1.9s linear both;
+}
+html[data-meadow-light="dark"]::view-transition-new(root) {
+  mask-image: radial-gradient(ellipse farthest-corner at 50% -13%,
+    transparent calc(var(--meadow-day) - 7%), black calc(var(--meadow-day) + 7%)),
+    conic-gradient(from 90deg at 50% -13%, #000a 10deg, transparent 33deg,
+      #0009 42deg, transparent 58deg, #0008 65deg, transparent 75deg, #0006 89deg, transparent 105deg, #0008 115deg, transparent 122deg, #0009 138deg, transparent 147deg, #000a 170deg),
+    radial-gradient(ellipse farthest-corner at 50% -13%,
+      transparent calc(var(--meadow-day) - 20%), black var(--meadow-day));
+  animation: meadow-dawn 1.9s linear reverse both;
+}
+html[data-meadow-light="dark"]::view-transition-old(root) {
+  animation: meadow-golden-hour 1.9s linear both;
+}
+@keyframes meadow-golden-hour {
+  0%, 100% { filter: none; }
+  48% { filter: sepia(.34) saturate(1.5) brightness(.99); }
+}
+@keyframes meadow-dawn {
+  from { --meadow-day: -22%; }
+  to { --meadow-day: 122%; }
+}
