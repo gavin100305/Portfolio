@@ -171,3 +171,74 @@ export function wood(
   const half = r + Math.abs(bend) * 0.6;
   ctx.drawImage(bark, -r, -half, length + 2 * r, 2 * half);
 }
+
+// A continuous grove in document space. The distant trunks and canopy are
+// baked only when the page changes size or switches between day and night.
+export function woodland(canvas: HTMLCanvasElement, w: number, h: number, dark: boolean, side: number) {
+  const rng = randomStream(4113 + side);
+  const scale = Math.min(0.25, 3200 / h);
+  canvas.width = Math.ceil(w * scale);
+  canvas.height = Math.ceil(h * scale);
+  const c = canvas.getContext("2d")!;
+  c.scale(scale, scale);
+  if (side) {
+    c.translate(w, 0);
+    c.scale(-1, 1);
+  }
+  const shade = c.createLinearGradient(0, 0, w, 0);
+  shade.addColorStop(0, dark ? "#051310" : "#c5cdb8");
+  shade.addColorStop(0.53, dark ? "#10211c" : "#eaefde");
+  shade.addColorStop(1, dark ? "#040908" : "#f8fbe8");
+  c.fillStyle = shade;
+  c.fillRect(0, 0, w, h);
+  for (let layer = 0; layer < 3; layer++) {
+    const tint = dark ? ["#16433f", "#0a2624", "#030f0d"] : ["#b5cc9f", "#94b182", "#648254"];
+    for (let i = 0; i < 7 - layer * 2; i++) {
+      const x = rng() * w * (1 - layer * 0.25);
+      const width = (0.012 + rng() * 0.053) * w * (layer + 1);
+      const sway = rng() * 6;
+      const at = (y: number) =>
+        x + Math.sin(sway + y / 540) * w * 0.092 + Math.sin(y / 143 + sway) * width * 0.14;
+      c.fillStyle = tint[layer];
+      c.globalAlpha = 0.24 + rng() * 0.29;
+      c.beginPath();
+      for (let y = 0; y < h + 36; y += 32) c.lineTo(at(y), y);
+      for (let y = h + 32; y >= -32; y -= 32) c.lineTo(at(y) + width * (0.55 + y / h), y);
+      c.fill();
+      for (let y = rng() * 330; y < h; y += 190 + rng() * 400) {
+        const start = at(y) + width * 0.34,
+          end = start + (rng() - 0.31) * w * 0.68;
+        const up = y - 70 - rng() * 170;
+        c.beginPath();
+        c.moveTo(start, y + width);
+        c.quadraticCurveTo(start + (end - start) * 0.4, y - 100, end, up);
+        c.quadraticCurveTo(start + (end - start) * 0.4, y - 120, start, y - width * 0.45);
+        c.fill();
+        for (let k = 0; k < 42; k++) {
+          const v = rng() * tau,
+            d = Math.sqrt(rng()) * w * 0.18;
+          c.beginPath();
+          c.ellipse(
+            end + Math.cos(v) * d,
+            up + Math.sin(v) * d * 0.54,
+            1 + rng() * 9,
+            1 + rng() * 4,
+            v * 0.2 + rng(),
+            0,
+            tau,
+          );
+          c.fill();
+        }
+      }
+    }
+    for (let y = 0; y < h; y += 260) {
+      const x = w * (0.2 + rng() * 0.7);
+      const fog = c.createRadialGradient(x, y, 0, x, y, w * 0.78);
+      fog.addColorStop(0, dark ? "#385f4b35" : "#fffde8a5");
+      fog.addColorStop(1, dark ? "#34757700" : "#fffde800");
+      c.fillStyle = fog;
+      c.fillRect(0, y - w, w, w * 2);
+    }
+  }
+  c.globalAlpha = 1;
+}
