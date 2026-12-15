@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { advanceFlight, TETHER_LENGTH, SPACEWALK_SUIT_SCALE, type FlightBody } from '../src/data/spacewalk-flight';
+const dock={x:0,y:0,z:0},zero={x:0,y:0,z:0};
+const speed=(body:FlightBody)=>Math.hypot(body.velocity.x,body.velocity.y,body.velocity.z);
+const initial:FlightBody={position:{x:0,y:0,z:1},velocity:{x:.8,y:0,z:0}};
+const coast=advanceFlight(initial,zero,false,.04,dock,[]);
+const brake=advanceFlight(initial,zero,true,.04,dock,[]);
+assert.ok(speed(coast)>.7,'Release thrust retains momentum');
+assert.ok(speed(brake)<speed(coast),'Brake slows the suit more than ordinary drag');
+let body=initial;
+for(let i=0;i<1000;i++)body=advanceFlight(body,{x:1,y:1,z:1},false,.016,dock,[]);
+assert.ok(speed(body)<=1.2+1e-8,'Thrust respects speed cap');
+assert.ok(Math.hypot(body.position.x,body.position.y,body.position.z)<=TETHER_LENGTH+1e-8,'Tether constrains drift');
+assert.deepEqual(initial.position,{x:0,y:0,z:1},'Physics does not mutate previous state');
+const collision=advanceFlight({position:{x:1.2,y:0,z:0},velocity:{x:-1,y:0,z:0}},zero,false,.04,dock,[{min:{x:-1,y:-1,z:-1},max:{x:1,y:1,z:1}}]);
+assert.ok(collision.position.x>=1+.3*SPACEWALK_SUIT_SCALE,'Suit stops outside expanded hull');
+assert.equal(collision.velocity.x,0,'Collision removes velocity into hull');
+console.log('Spacewalk flight checks passed: coasting, braking, speed cap, tether, hull collision, immutable state.');

@@ -77,3 +77,29 @@
   .spacewalk-hatch[data-opening="true"] .hatch-door { visibility: hidden; }
   .alien-wave i, .ejection-progress, .airlock-prompt { transition: none !important; }
 }
+
+/* One 3D world for the station, suit, tether and return journey. */
+.spacewalk-canvas { position:absolute; inset:0; touch-action:none; }
+.spacewalk-canvas canvas { display:block; width:100%; height:100%; }
+.spacewalk-3d .airlock-prompt { background:linear-gradient(145deg,#eef0e4,#d7d8c9); border-color:#8193a2; box-shadow:inset 0 2px #fff9,0 6px #142535,0 18px 60px #0008; }
+.spacewalk-eyebrow { display:block; margin-bottom:14px; color:#526575; font:10px var(--font-pixel); letter-spacing:1px; }
+.spacewalk-3d .spacewalk-header { pointer-events:none; }
+.spacewalk-3d .spacewalk-header button { pointer-events:auto; }
+.spacewalk-3d .spacewalk-header>span { text-shadow:0 2px 4px #000; }
+.spacewalk-3d .spacewalk-hud { padding:12px 16px; max-width:min(560px,calc(100% - 40px)); background:#101f30dc; border:1px solid #70869a70; border-radius:6px; box-shadow:inset 0 1px #ffffff15,0 4px 14px #0004; }
+.spacewalk-3d .spacewalk-hatch[data-closing="true"] .hatch-left { animation:spacewalk-close-left 850ms ease-in-out both; }
+.spacewalk-3d .spacewalk-hatch[data-closing="true"] .hatch-right { animation:spacewalk-close-right 850ms ease-in-out both; }
+@keyframes spacewalk-close-left { from {transform:translateX(-100%)} to {transform:translateX(0)} }
+@keyframes spacewalk-close-right { from {transform:translateX(100%)} to {transform:translateX(0)} }
+@media (pointer:coarse), (max-width:700px) {
+ .spacewalk-3d .spacewalk-touch { position:absolute; display:flex; align-items:end; justify-content:space-between; gap:8px; bottom:max(14px,env(safe-area-inset-bottom)); left:12px; right:12px; pointer-events:none; }
+ .spacewalk-3d .spacewalk-touch>div { display:grid; grid-template-columns:repeat(3,44px); gap:5px; pointer-events:auto; }
+ .spacewalk-3d .spacewalk-touch .spacewalk-altitude { grid-template-columns:repeat(2,minmax(52px,1fr)); }
+ .spacewalk-3d .spacewalk-altitude button { grid-column:auto; grid-row:auto; font-size:11px; }
+ .spacewalk-3d .spacewalk-hud { bottom:132px; left:12px; padding:8px 10px; font-size:10px; }
+ .spacewalk-3d .spacewalk-hud .desktop-instructions { display:none; }
+ .spacewalk-3d .spacewalk-touch button { min-width:44px; min-height:44px; border:2px solid #8193a2; border-radius:5px; background:#253858ed; color:#e9f1f5; font-family:var(--font-pixel); touch-action:none; box-shadow:inset 0 1px #d6e7ef30,0 3px #0b1827; }
+}
+@media (prefers-reduced-motion:reduce) { .spacewalk-3d .hatch-door { animation-duration:1ms!important; } }
+.spacewalk-camera { position:absolute; top:82px; left:20px; min-height:40px; padding:8px 12px; border:1px solid #8193a2; border-radius:4px; color:#edf2f7; background:#253858e8; font:12px var(--font-pixel); box-shadow:inset 0 1px #ffffff20,0 3px #091728; cursor:pointer; }
+@media (pointer:coarse), (max-width:700px) { .spacewalk-3d .spacewalk-touch>.spacewalk-altitude button:nth-child(n) { grid-column:auto; grid-row:auto; }.spacewalk-camera { top:76px;left:12px;font-size:10px; } }
