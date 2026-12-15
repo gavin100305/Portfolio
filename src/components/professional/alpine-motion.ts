@@ -97,7 +97,9 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
     return target instanceof Element && !!target.closest(interactive);
   }
   function hit(x: number, y: number) {
-    return panes.some((pane, i) => pane.hit(i % 2 ? w - x : x, i >= 2 ? h - y : y));
+    return (
+      sill?.hit(x, bottom - y) || panes.some((pane, i) => pane.hit(i % 2 ? w - x : x, i >= 2 ? h - y : y))
+    );
   }
   function brush(x: number, y: number, finger: boolean) {
     const at = performance.now() / 1000;
@@ -113,6 +115,10 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
     for (let j = 1; j <= steps; j++) {
       const px = from.x + (dx * j) / steps,
         py = from.y + (dy * j) / steps;
+      if (sill?.contains(px, bottom - py, radius)) {
+        sill.wipe(px, bottom - py, radius, at, Math.atan2(-dy, dx));
+        touched = true;
+      }
       for (const [i, pane] of panes.entries()) {
         const u = i % 2 ? w - px : px,
           v = i >= 2 ? h - py : py;
