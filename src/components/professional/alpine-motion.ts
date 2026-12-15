@@ -1,4 +1,3 @@
-import { snowBank } from "./alpine-bank";
 import { freezeGlass, freezeDuration } from "./frost-transition";
 import { sampleContour } from "./ascii-theme-transition";
 import { frostPane, type FrostPane } from "./window-frost";
@@ -67,7 +66,6 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
     night = false,
     still = false,
     travel = 0;
-  let bank: ReturnType<typeof snowBank> | undefined;
   let frost: ReturnType<typeof freezeGlass> | undefined;
   let render:
     (ReturnType<typeof freezeGlass> extends Generator<unknown, infer Draw> ? Draw : never) | undefined;
@@ -165,7 +163,6 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
     still = reduced;
     if (w !== view.width || h !== view.height) {
       finishFreeze();
-      bank = undefined;
       frost = undefined;
       render = undefined;
       panes = [];
@@ -174,7 +171,6 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
       h = view.height;
       reset();
     }
-    if (night !== view.dark) bank = undefined;
     night = view.dark;
     const now = performance.now() / 1000;
     if (now < wetUntil) requestPaint?.();
@@ -221,11 +217,6 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
         panes.push(step.value);
         building = undefined;
       }
-    }
-    const remaining = view.pageHeight - view.scroll - h;
-    if (remaining < 245 && panes.length === 4) {
-      bank ??= snowBank(w, night, panes[2].texture());
-      bank(c, h + remaining, still ? 0 : time, remaining);
     }
     for (let i = 0; i < panes.length; i++) {
       const t = still ? 1 : clamp((time - 0.83 - i * 0.24) / 4.42);
