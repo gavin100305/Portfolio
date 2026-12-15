@@ -14,12 +14,11 @@ export const galleryProjects: readonly GalleryProject[] = [
   existing("skeuomorphism-ui", "/projects/skeuomorphism-ui.webp"),
   existing("money-council", "/projects/money-council.webp"),
   {
-    id: "nomoreproxies", name: "NoMoreProxies", category: "Attendance & leave management", visual: "tools", featured: true,
-    summary: "Attendance and leave management for students, teachers, and administrators, with multiple ways to verify attendance.",
-    highlights: ["QR sessions, biometric and passkey workflows, and real-time attendance updates.", "AI-assisted leave-document verification and a Chrome extension for Google Meet attendance."],
-    technologies: ["React", "Node.js", "MongoDB", "Socket.io"],
-    repository: "https://github.com/Hike-12/Team-Pony-HackCrypt",
-    deployment: "https://nomoreproxies-hackcrypt.vercel.app/", image: "/projects/nomoreproxies.webp", lightImage: "/projects/nomoreproxies-light.webp",
+    id: "daytrace", name: "Daytrace", category: "Screen time tracker for macOS", visual: "analytics", featured: true,
+    summary: "A native Mac app that shows where your time goes across apps and websites. Your activity history stays on your Mac.",
+    highlights: ["Zoom from a weekly overview into individual sessions to see which apps and sites you used each hour.", "Compare battery levels with the apps running at the time, or export activity history as a CSV."],
+    technologies: ["Swift", "SwiftUI", "Next.js"],
+    deployment: "https://getdaytrace.vercel.app/", image: "/projects/daytrace.webp", lightImage: "/projects/daytrace-light.webp",
   },
   existing("pashu-pehchan", "/projects/pashu-pehchan.webp"),
 ];
@@ -35,6 +34,14 @@ const archiveScreenshots: Record<string, Pick<GalleryProject, "image" | "lightIm
 };
 
 const additionalProjects: readonly GalleryProject[] = [
+  {
+    id: "nomoreproxies", name: "NoMoreProxies", category: "Attendance & leave management", visual: "tools", featured: false,
+    summary: "Attendance and leave management for students, teachers, and administrators, with multiple ways to verify attendance.",
+    highlights: ["QR sessions, biometric and passkey workflows, and real-time attendance updates.", "AI-assisted leave-document verification and a Chrome extension for Google Meet attendance."],
+    technologies: ["React", "Node.js", "MongoDB", "Socket.io"],
+    repository: "https://github.com/Hike-12/Team-Pony-HackCrypt",
+    deployment: "https://nomoreproxies-hackcrypt.vercel.app/", image: "/projects/nomoreproxies.webp", lightImage: "/projects/nomoreproxies-light.webp",
+  },
   {
     id: "citypulse", name: "City Pulse", category: "Civic infrastructure platform", visual: "earth", featured: false,
     summary: "A shared workspace for citizens, authorities, and field teams to report infrastructure issues and follow them through to resolution.",
