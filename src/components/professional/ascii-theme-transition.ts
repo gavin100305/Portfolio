@@ -74,7 +74,7 @@ function fragmentMasks() {
   return masks;
 }
 
-function sampleContour(path: SVGPathElement, scale: DOMMatrixReadOnly, sample: Sample) {
+export function sampleContour(path: SVGPathElement, scale: DOMMatrixReadOnly, sample: Sample) {
   // The shipped contours consist of absolute move, cubic, and smooth cubic commands.
   const tokens = path.getAttribute("d")?.match(/[a-df-z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?/gi) ?? [];
   if (tokens.some(token => /^[a-z]$/i.test(token) && !/^[MCS]$/.test(token))) return;
