@@ -44,6 +44,28 @@ export function ThemeToggle() {
       try { localStorage.setItem("gavin:professional-theme", next); } catch {}
     };
     const shell = event.currentTarget.closest<HTMLElement>(".professional-shell");
+    if (shell?.dataset.alpine) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+      busy.current = true;
+      setChanging(true);
+      let cancelled = false;
+      const finish = () => {
+        if (cancelled) return;
+        busy.current = false;
+        setChanging(false);
+        cancelTransition.current = undefined;
+      };
+      cancelTransition.current = () => { cancelled = true; };
+      const freeze = new CustomEvent("alpine-freeze", {
+        cancelable: true,
+        detail: { toDark: next === "dark", apply: () => { if (!cancelled) apply(); }, finish },
+      });
+      if (shell.dispatchEvent(freeze)) {
+        apply();
+        finish();
+      }
+      return;
+    }
     if (shell?.dataset.meadow) {
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
       if (motion.matches) return apply();
