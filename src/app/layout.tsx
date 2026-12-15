@@ -14,10 +14,10 @@ const instrumentSerif = localFont({ src: "./fonts/instrument-serif.ttf", variabl
 
 const siteUrl = "https://gavin-soares.vercel.app";
 const socialCover = {
-  url: "/gavin-soares-cover.png",
+  url: "/gavin-soares-cover.jpg",
   width: 1200,
   height: 630,
-  type: "image/png",
+  type: "image/jpeg",
   alt: "Gavin Soares, Full-Stack Developer, in blue dotted lettering above Earth’s sunlit horizon.",
 };
 
