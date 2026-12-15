@@ -207,7 +207,7 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
       }
     } else trace = undefined;
     const width = w < 700 ? Math.min(79, w * 0.185) : Math.min(440, Math.max(w * 0.175, (w - 800) * 0.43));
-    const height = Math.min(h * 0.56, width * 1.7);
+    const height = Math.min(h * 0.585, width * (w < 950 ? 1.7 : 2.55));
     // Prepare the next corner while the frame blows open, in short slices.
     const deadline = performance.now() + 6;
     while (panes.length < 4 && (still || performance.now() < deadline)) {
