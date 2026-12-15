@@ -1,192 +1,121 @@
 "use client";
 
-import { useContext, useEffect, useRef } from "react";
-import { PageArtworkSelection } from "./page-artwork-palette";
+import { useEffect, useRef } from "react";
+import { alpineScene } from "./alpine-motion";
 import { makePageSnow } from "./page-artwork-snow";
-import type { ArtworkId } from "./artwork-scenes";
-import type { ArtworkViewport, PageScene } from "./page-artwork-scenes";
+import type { ArtworkViewport } from "./page-artwork-scenes";
 
-const desktopMotion = "(min-width: 1024px) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)";
-const fadeDuration = .72;
-type ActiveLayer = {
-  id: ArtworkId; scene: PageScene; time: number; opacity: number;
-};
-
+// Mounted by the frame only while Alpine Drift is open.
 export function PageArtwork() {
-  const { artwork } = useContext(PageArtworkSelection);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const desired = useRef<ArtworkId>("desk");
-  const resume = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    desired.current = artwork === "snow" ? "snow" : "desk";
-    resume.current();
-  }, [artwork]);
-
   useEffect(() => {
     const canvas = canvasRef.current!;
     const shell = canvas.closest<HTMLElement>(".professional-shell");
-    if (!shell) return;
-    const contours = shell.querySelector<HTMLElement>(".folio-contours");
-    const media = matchMedia(desktopMotion);
+    const ctx = canvas.getContext("2d");
+    if (!shell || !ctx) return;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
     const root = document.documentElement;
-    let cleanUp = () => {};
+    const view: ArtworkViewport = {
+      width: 0,
+      height: 0,
+      scroll: 0,
+      pageHeight: 0,
+      contourWidth: 0,
+      dark: false,
+    };
+    let scene = media.matches ? undefined : makePageSnow(shell);
+    let still = media.matches ? alpineScene(shell, schedule) : undefined;
+    let frame = 0,
+      previous = 0,
+      time = 0,
+      ratio = 1;
 
-    function start() {
-      const ctx = canvas.getContext("2d");
-      if (!ctx || !shell) return () => {};
-      const view: ArtworkViewport = {
-        width: 0, height: 0, scroll: 0, pageHeight: 0, contourWidth: 0, dark: false,
-      };
-      let ratio = 1;
-      let frame = 0;
-      let previous = 0;
-      let disposed = false;
-      let active: ActiveLayer | undefined;
-      let outgoing: ActiveLayer | undefined;
-      let elapsed = 0;
-
-      function schedule() {
-        if (!frame && !disposed && !document.hidden &&
-          root.dataset.folioIntro !== "pending" &&
-          (desired.current !== "desk" || active || outgoing)) {
-          frame = requestAnimationFrame(draw);
-        }
-      }
-
-      function sync() {
-        if (document.hidden || root.dataset.folioIntro === "pending") {
-          if (frame) cancelAnimationFrame(frame);
-          frame = 0;
-          previous = 0;
-        } else {
-          schedule();
-        }
-      }
-
-      function resize() {
-        if (!shell) return;
-        const { clientWidth: width, clientHeight: height } = canvas;
-        if (!width || !height) return;
-        view.pageHeight = shell.offsetHeight;
-        if (width !== view.width || height !== view.height || ratio !== Math.min(devicePixelRatio, 1.5)) {
-          ratio = Math.min(devicePixelRatio, 1.5);
-          view.width = width;
-          view.height = height;
-          canvas.width = Math.round(width * ratio);
-          canvas.height = Math.round(height * ratio);
-        }
-        view.contourWidth = contours?.getBoundingClientRect().width || 128;
+    function schedule() {
+      if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
+    }
+    function draw(now: number) {
+      frame = 0;
+      if (!ctx) return;
+      time += previous ? Math.min(0.05, (now - previous) / 1000) : 0;
+      previous = now;
+      view.scroll = window.scrollY;
+      view.dark = root.dataset.professionalTheme === "dark";
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, view.width, view.height);
+      if (still) {
+        still.draw(ctx, view, 10, 0, true);
+      } else if (scene) {
+        const t = Math.min(1, time / 0.72);
+        scene.draw(ctx, view, time, t * t * (3 - 2 * t));
         schedule();
       }
-
-      function sceneFor(id: ArtworkId) {
-        if (id === "snow" && shell) return makePageSnow(shell);
-      }
-
-      function draw(now: number) {
-        frame = 0;
-        const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0;
-        previous = now;
-        view.scroll = window.scrollY;
-        view.dark = root.dataset.professionalTheme === "dark";
-        const id = desired.current;
-        if (id !== (active?.id ?? "desk")) {
-          const scene = sceneFor(id);
-          if (scene || id === "desk") {
-            if (active) {
-              outgoing?.scene.dispose?.();
-              outgoing = active;
-            }
-            active = scene ? { id, scene, time: 0, opacity: 0 } : undefined;
-            elapsed = 0;
-          }
-        }
-        elapsed += dt;
-        const blend = Math.min(1, elapsed / fadeDuration);
-        const ease = blend * blend * (3 - 2 * blend);
-
-        ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx!.clearRect(0, 0, view.width, view.height);
-        if (outgoing) {
-          const opacity = outgoing.opacity * (1 - ease);
-          outgoing.time += dt;
-          ctx!.save();
-          if (opacity > 0) outgoing.scene.draw(ctx!, view, outgoing.time, opacity);
-          ctx!.restore();
-          if (blend === 1) {
-            outgoing.scene.dispose?.();
-            outgoing = undefined;
-          }
-        }
-        if (active) {
-          active.time += dt;
-          active.opacity = ease;
-          ctx!.save();
-          active.scene.draw(ctx!, view, active.time, ease);
-          ctx!.restore();
-        }
-        if (active || outgoing) schedule();
-        else previous = 0;
-      }
-
-      function touch(event: PointerEvent) {
-        active?.scene.brush?.({ x: event.clientX, y: event.clientY }, active.time);
-      }
-
-      function press(event: PointerEvent | KeyboardEvent) {
-        if (!active?.scene.press || !(event.target instanceof Element)) return;
-        if (event instanceof KeyboardEvent) {
-          if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
-        } else if (event.button !== 0 || !event.isPrimary) return;
-        const control = event.target.closest<HTMLElement>("button, a[href], [role=slider]");
-        if (control && !control.matches(":disabled, [aria-disabled=true]")) active.scene.press(control);
-      }
-
-      const bounds = new ResizeObserver(resize);
-      const opening = new MutationObserver(sync);
-      bounds.observe(shell);
-      opening.observe(root, { attributes: true, attributeFilter: ["data-folio-intro"] });
-      window.addEventListener("resize", resize);
-      window.addEventListener("pointermove", touch, { passive: true });
-      window.addEventListener("pointerdown", touch, { passive: true });
-      window.addEventListener("pointerdown", press, { capture: true, passive: true });
-      window.addEventListener("keydown", press, true);
-      document.addEventListener("visibilitychange", sync);
-      resume.current = sync;
-      resize();
-      sync();
-
-      return () => {
-        disposed = true;
-        active?.scene.dispose?.();
-        outgoing?.scene.dispose?.();
+    }
+    function resize() {
+      if (!shell) return;
+      view.width = canvas.clientWidth;
+      view.height = canvas.clientHeight;
+      view.pageHeight = shell.offsetHeight;
+      ratio = Math.min(devicePixelRatio, 1.5);
+      canvas.width = Math.round(view.width * ratio);
+      canvas.height = Math.round(view.height * ratio);
+      schedule();
+    }
+    function sync() {
+      previous = 0;
+      if (document.hidden) {
         cancelAnimationFrame(frame);
-        bounds.disconnect();
-        opening.disconnect();
-        window.removeEventListener("resize", resize);
-        window.removeEventListener("pointermove", touch);
-        window.removeEventListener("pointerdown", touch);
-        window.removeEventListener("pointerdown", press, true);
-        window.removeEventListener("keydown", press, true);
-        document.removeEventListener("visibilitychange", sync);
-        resume.current = () => {};
-        canvas.width = 1;
-        canvas.height = 1;
-      };
+        frame = 0;
+      } else schedule();
     }
-
     function syncMedia() {
-      cleanUp();
-      cleanUp = media.matches ? start() : () => {};
+      if (!shell) return;
+      scene?.dispose?.();
+      still?.dispose();
+      time = 0;
+      scene = media.matches ? undefined : makePageSnow(shell);
+      still = media.matches ? alpineScene(shell, schedule) : undefined;
+      sync();
     }
+    function touch(event: PointerEvent) {
+      scene?.brush?.({ x: event.clientX, y: event.clientY }, time);
+    }
+    function press(event: PointerEvent | KeyboardEvent) {
+      if (!scene?.press || !(event.target instanceof Element)) return;
+      if (event instanceof KeyboardEvent) {
+        if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
+      } else if (event.button !== 0 || !event.isPrimary) return;
+      const control = event.target.closest<HTMLElement>("button, a[href], [role=slider]");
+      if (control && !control.matches(":disabled, [aria-disabled=true]")) scene.press(control);
+    }
+    const bounds = new ResizeObserver(resize);
+    const palette = new MutationObserver(schedule);
+    bounds.observe(shell);
+    palette.observe(root, { attributes: true, attributeFilter: ["data-professional-theme"] });
     media.addEventListener("change", syncMedia);
-    syncMedia();
+    window.addEventListener("resize", resize);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("pointermove", touch, { passive: true });
+    window.addEventListener("pointerdown", touch, { passive: true });
+    window.addEventListener("pointerdown", press, { capture: true, passive: true });
+    window.addEventListener("keydown", press, true);
+    document.addEventListener("visibilitychange", sync);
+    resize();
     return () => {
+      bounds.disconnect();
+      palette.disconnect();
       media.removeEventListener("change", syncMedia);
-      cleanUp();
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("pointermove", touch);
+      window.removeEventListener("pointerdown", touch);
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("keydown", press, true);
+      document.removeEventListener("visibilitychange", sync);
+      cancelAnimationFrame(frame);
+      scene?.dispose?.();
+      still?.dispose();
     };
   }, []);
 
-  return <canvas className="folio-page-artwork" data-artwork={artwork} ref={canvasRef} aria-hidden="true" />;
+  return <canvas className="folio-page-artwork" data-artwork="snow" ref={canvasRef} aria-hidden="true" />;
 }
