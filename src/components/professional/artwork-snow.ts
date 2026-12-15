@@ -42,11 +42,11 @@ export function createSnowfall(target: "frame" | "page", land?: Landing) {
     };
   });
   const daylight = snowSprite("240,247,255", .44);
-  const near = snowSprite("251,251,247", .19);
-  const shade = framed ? daylight : snowSprite("107,137,160", .35);
+  const near = framed ? snowSprite("251,251,247", .19) : snowSprite("235,247,255", .33);
+  const shade = framed ? daylight : snowSprite("96,148,181", .4);
 
   return function draw(ctx: CanvasRenderingContext2D, width: number, height: number,
-    time: number, opacity = 1, dark = true) {
+    time: number, opacity = 1, dark = true, gustTravel = 0) {
     ctx.save();
     const padding = 6;
     const span = width + padding * 2;
@@ -57,12 +57,12 @@ export function createSnowfall(target: "frame" | "page", land?: Landing) {
       const fall = framed ? height * (.72 + .36 * depth) : height;
       const cycle = fall + padding * 2;
       const y = wrap(flake.y * cycle + time * flake.speed, cycle) - padding;
-      const breeze = windTravel(time - flake.x * 2 - depth);
+      const breeze = gustTravel + windTravel(time - flake.x * 2 - depth);
       const tumble = time * flake.flutter + phase;
       const x = wrap(flake.x * span + (.48 + 1.4 * depth) * breeze +
         Math.sin(tumble) * (1 + 2.3 * depth), span) - padding;
       const fade = framed ? Math.min(1, Math.max(0, (fall - y) / 30)) : 1;
-      ctx.globalAlpha = opacity * fade * (.41 + .48 * depth) * (framed ? 1 : .73);
+      ctx.globalAlpha = opacity * fade * (.41 + .48 * depth) * (framed ? 1 : dark ? .89 : .8);
       const r = framed ? flake.radius * .84 : flake.radius;
       if (land) {
         if (y < flake.previousY) flake.landed = false;
