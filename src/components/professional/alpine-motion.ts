@@ -66,6 +66,10 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
     night = false,
     still = false,
     travel = 0;
+  let sill: FrostPane | undefined;
+  let sillBuild: ReturnType<typeof frostPane> | undefined;
+  let bottom = Infinity;
+  let sillStart = Infinity;
   let frost: ReturnType<typeof freezeGlass> | undefined;
   let render:
     (ReturnType<typeof freezeGlass> extends Generator<unknown, infer Draw> ? Draw : never) | undefined;
@@ -163,6 +167,9 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
     still = reduced;
     if (w !== view.width || h !== view.height) {
       finishFreeze();
+      sill = undefined;
+      sillBuild = undefined;
+      sillStart = Infinity;
       frost = undefined;
       render = undefined;
       panes = [];
@@ -217,6 +224,28 @@ export function alpineScene(shell: HTMLElement, requestPaint?: () => void) {
         panes.push(step.value);
         building = undefined;
       }
+    }
+    bottom = view.pageHeight - view.scroll;
+    const sillHeight = w < 820 ? 114 : 144;
+    if (bottom < h + 600 && !sill) {
+      sillBuild ??= frostPane(w, sillHeight, 5912, true);
+      while (still || performance.now() < deadline) {
+        const step = sillBuild.next();
+        if (step.done) {
+          sill = step.value;
+          sillBuild = undefined;
+          break;
+        }
+      }
+    }
+    if (sill && bottom < h + sillHeight) {
+      sillStart = Math.min(time, sillStart);
+      c.save();
+      c.translate(0, bottom);
+      c.scale(1, -1);
+      c.globalAlpha = night ? 0.68 : 0.78;
+      sill.draw(c, still ? 1 : clamp((time - sillStart) / 1.8), now, night, 1, -1);
+      c.restore();
     }
     for (let i = 0; i < panes.length; i++) {
       const t = still ? 1 : clamp((time - 0.83 - i * 0.24) / 4.42);
