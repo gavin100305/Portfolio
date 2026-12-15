@@ -7,7 +7,7 @@ const frames = 180;
 
 // A corner has a density field and a separate arrival time for each facet.
 // Shade once, then expose only newly frozen pixels as the front advances.
-export function* frostPane(width: number, height: number, seed: number) {
+export function* frostPane(width: number, height: number, seed: number, edgeOnly = false) {
   const rand = randomStream(seed);
   const ratio = Math.min(devicePixelRatio, 1.65);
   const w = Math.ceil(width * ratio),
@@ -22,7 +22,7 @@ export function* frostPane(width: number, height: number, seed: number) {
   const color = new Uint32Array(w * h);
   const nightColor = new Uint32Array(w * h);
   const visible = new Uint32Array(ice.data.buffer);
-  const scale = Math.min(w / 310, h / 350);
+  const scale = edgeOnly ? ratio : Math.min(w / 310, h / 350);
   const phase = rand() * 6;
   function deposit(i: number, value: number, light: number, t: number, facet = false) {
     if (value <= density[i]) return;
@@ -42,7 +42,9 @@ export function* frostPane(width: number, height: number, seed: number) {
     const spread = 28 + 68 * Math.exp(-v / 86) + 12 * Math.sin(phase + v * 0.064) + 7 * Math.sin(v * 0.17);
     for (let x = 0; x < w; x++) {
       const u = x / scale;
-      const d = Math.min(u / spread, v / (13 + 24 * Math.exp(-u / 125) + 5 * Math.cos(u * 0.098 + phase)));
+      const d = edgeOnly
+        ? v / (10 + 19 * ((2 * x) / w - 1) ** 2 + 3 * Math.sin(u * 0.028 + phase) + 1.7 * Math.cos(u * 0.12))
+        : Math.min(u / spread, v / (13 + 24 * Math.exp(-u / 125) + 5 * Math.cos(u * 0.098 + phase)));
       if (d > 3.4) continue;
       const noise = rand();
       const depth = Math.exp(-d * 1.53);
@@ -50,7 +52,7 @@ export function* frostPane(width: number, height: number, seed: number) {
         y * w + x,
         depth * (0.35 + noise * 0.23) + Math.max(0, noise - 0.91) * depth * 3,
         0.34 + rand() * 0.38,
-        0.03 + d * 0.18 + (u + v) * 0.00072 + rand() * 0.09,
+        0.03 + d * 0.18 + (edgeOnly ? 0.12 * rand() : (u + v) * 0.00072) + rand() * 0.09,
       );
     }
   }
@@ -72,7 +74,28 @@ export function* frostPane(width: number, height: number, seed: number) {
   const tips: Tip[] = [];
   // Smaller, broken patches continue down the colder sides of tall windows.
   const sideSites = Math.max(0, Math.floor((h / scale - 330) / 11));
-  for (let n = 1; n <= 96 + sideSites; n++) {
+  // The lowest seal gathers ice along its entire width. Leave shallower
+  // patches under the footer text and let the corners grow into the side ice.
+  if (edgeOnly) {
+    for (let id = 1; id <= width / 4; id++) {
+      const x = growth() * width;
+      const edge = Math.abs((2 * x) / width - 1);
+      const size = height * (0.23 + 0.65 * edge ** 2) * (0.33 + growth() ** 2);
+      const direction = Math.PI / 2 + (growth() - 0.5) * lattice;
+      for (let arm = -1; arm <= 1; arm++)
+        tips.push({
+          x,
+          y: growth() * 7,
+          a: direction + arm * lattice,
+          length: size * (arm ? 0.62 : 1),
+          start: 0.06 + growth() * 0.16,
+          speed: 0.58 / Math.max(32, size),
+          rank: 0,
+          id,
+        });
+    }
+  }
+  for (let n = 1; !edgeOnly && n <= 96 + sideSites; n++) {
     const side = n > 96;
     const fromTop = !side && n % 3 === 0;
     const d = growth() ** 1.35;
@@ -191,7 +214,7 @@ export function* frostPane(width: number, height: number, seed: number) {
   for (let i = 0; i < color.length; i++) {
     if (i % 65536 === 0) yield;
     if (!color[i]) continue;
-    const edge = clamp((1 - (i % w) / w) * 5) * clamp((1 - i / color.length) * 4);
+    const edge = (edgeOnly ? 1 : clamp((1 - (i % w) / w) * 5)) * clamp((1 - i / color.length) * 4);
     color[i] = (color[i] & 0xffffff) | (((color[i] >>> 24) * edge) << 24);
     nightColor[i] = (nightColor[i] & 0xffffff) | (color[i] & 0xff000000);
     if (color[i] >>> 24) ends[arrival[i] + 1]++;
