@@ -1,0 +1,19 @@
+# Production presence service; local development uses wrangler.toml.
+name = "gavin-soares-ship-presence"
+main = "src/index.ts"
+compatibility_date = "2026-10-05"
+
+[vars]
+ALLOWED_ORIGIN = "https://gavin-soares.vercel.app"
+
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "Coordinator"
+
+[[durable_objects.bindings]]
+name = "LOBBIES"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Coordinator", "Lobby"]

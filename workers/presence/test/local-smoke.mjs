@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 
-const origin = 'http://localhost:3000';
-const base = 'http://127.0.0.1:8787';
+const origin = process.env.PRESENCE_TEST_ORIGIN ?? 'http://localhost:3000';
+const base = (process.env.PRESENCE_TEST_URL ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
 async function join() {
   const response = await fetch(`${base}/ticket`, { method: 'POST', headers: { Origin: origin } });
   assert.equal(response.status, 200, `ticket status ${response.status}`);
@@ -32,4 +32,4 @@ await Promise.all([first, second].map((socket) => new Promise((resolve) => {
   socket.once('close', resolve);
   socket.close();
 })));
-console.log('PASS: local tickets, two-person lobby, movement fan-out, and close');
+console.log('PASS: guest tickets, two-person lobby, movement fan-out, and close');
