@@ -70,20 +70,25 @@ export function* frostPane(width: number, height: number, seed: number) {
     id: number;
   };
   const tips: Tip[] = [];
-  for (let n = 1; n <= 96; n++) {
-    const fromTop = n % 3 === 0;
+  // Smaller, broken patches continue down the colder sides of tall windows.
+  const sideSites = Math.max(0, Math.floor((h / scale - 330) / 11));
+  for (let n = 1; n <= 96 + sideSites; n++) {
+    const side = n > 96;
+    const fromTop = !side && n % 3 === 0;
     const d = growth() ** 1.35;
     const x = fromTop ? d * 270 : growth() * 10,
-      y = fromTop ? growth() * 12 : d * 390;
+      y = fromTop ? growth() * 12 : side ? 288 + d * (h / scale - 288) : d * 390;
     const a = (fromTop ? Math.PI / 2 : 0) + (growth() - 0.5) * lattice;
-    const reach = (0.28 + 0.76 * growth() ** 2) * (fromTop ? 120 : 178) * (1 - d * 0.75);
+    const reach = side
+      ? 23 + growth() ** 2 * 94
+      : (0.28 + 0.76 * growth() ** 2) * (fromTop ? 120 : 178) * (1 - d * 0.75);
     for (let k = -1; k <= 1; k++) {
       tips.push({
         x,
         y,
         a: a + k * lattice,
         length: reach * (k === 0 ? 1 : 0.74),
-        start: 0.06 + d * 0.23 + growth() * 0.09,
+        start: (side ? 0.22 : 0.06) + d * 0.23 + growth() * 0.09,
         speed: 0.61 / Math.max(70, reach),
         rank: 0,
         id: n,
