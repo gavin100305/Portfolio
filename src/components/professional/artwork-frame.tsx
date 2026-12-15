@@ -172,7 +172,7 @@ export function ArtworkFrame() {
   return <figure className="artwork-frame" data-pond-glass={active === "pond" ? glass : undefined}>
     <div className="ascii-frame-slot">
       {active === "desk" && <DuneDrift />}
-      {(active === "grove" || active === "plateau") && <LivingArtwork key={active} scene={active} />}
+      {(active === "grove" || active === "plateau" || active === "snow") && <LivingArtwork key={active} scene={active} />}
       {active === "pond" && glass !== "broken" && glass !== "repairing" &&
         <ArtworkHint key={glass} label={glassLabels[glass]} />}
       <div className="ascii-stage-slot" aria-hidden="true" />

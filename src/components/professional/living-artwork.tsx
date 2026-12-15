@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArtworkHint } from "./pond-glass";
+import { PageArtwork } from "./page-artwork";
 import { startGrove } from "./grove-motion";
 import { startMeadow } from "./meadow-motion";
 
-export function LivingArtwork({ scene }: { scene: "plateau" | "grove" }) {
+export function LivingArtwork({ scene }: { scene: "plateau" | "grove" | "snow" }) {
+  const snow = scene === "snow";
   const meadow = scene === "plateau";
   const trigger = useRef<HTMLButtonElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -20,8 +22,14 @@ export function LivingArtwork({ scene }: { scene: "plateau" | "grove" }) {
     const frame = trigger.current,
       host = layer.current;
     if (!shell || !frame || !host) return;
+    if (snow) {
+      shell.setAttribute("data-alpine", "open");
+      return () => {
+        shell.removeAttribute("data-alpine");
+      };
+    }
     return meadow ? startMeadow(shell, host.querySelector("canvas")!, frame) : startGrove(shell, host, frame);
-  }, [shell, meadow]);
+  }, [shell, meadow, snow]);
   useEffect(() => {
     if (!closing) return;
     const id = setTimeout(
@@ -40,20 +48,24 @@ export function LivingArtwork({ scene }: { scene: "plateau" | "grove" }) {
         ref={trigger}
         type="button"
         className="dune-brush"
-        aria-label={meadow ? "Grow the meadow" : "Wake the fireflies"}
+        aria-label={snow ? "Start the snowfall" : meadow ? "Grow the meadow" : "Wake the fireflies"}
         disabled={!!shell}
         onClick={wake}
         onPointerLeave={() => {
           distance.current = 0;
         }}
         onPointerMove={(e) => {
-          if (meadow || e.pointerType !== "mouse" || shell) return;
+          if (snow || meadow || e.pointerType !== "mouse" || shell) return;
           distance.current += Math.min(30, Math.hypot(e.movementX, e.movementY));
           if (distance.current > e.currentTarget.clientWidth * 0.64) wake();
         }}
       />
       {!shell ? (
-        <ArtworkHint label={meadow ? "Don’t disturb the meadow" : "Don’t wake the forest"} />
+        <ArtworkHint
+          label={
+            snow ? "Don’t let the cold in" : meadow ? "Don’t disturb the meadow" : "Don’t wake the forest"
+          }
+        />
       ) : (
         <button
           className="artwork-glass-control dune-restore"
@@ -61,19 +73,19 @@ export function LivingArtwork({ scene }: { scene: "plateau" | "grove" }) {
           disabled={closing}
           onClick={() => setClosing(true)}
         >
-          {meadow ? "Reset meadow" : "Let them sleep"}
+          {snow ? "Shelter from the snow" : meadow ? "Reset meadow" : "Let them sleep"}
         </button>
       )}
       {shell &&
         createPortal(
           <div
-            className={meadow ? "meadow-field" : "grove-forest"}
+            className={snow ? "alpine-field" : meadow ? "meadow-field" : "grove-forest"}
             aria-hidden="true"
             data-closing={closing}
             ref={layer}
           >
-            <canvas />
-            {!meadow && (
+            {snow ? <PageArtwork /> : <canvas />}
+            {!snow && !meadow && (
               <>
                 <canvas />
                 <canvas />
