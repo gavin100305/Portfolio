@@ -1,3 +1,4 @@
+import { alpineScene } from "./alpine-motion";
 import { createSnowfall, windTravel } from "./artwork-snow";
 import { createLedge, slideSnow, snowBankProfile, type SnowLedge } from "./snow-ledge";
 import type { ArtworkPointer, PageScene } from "./page-artwork-scenes";
@@ -14,6 +15,7 @@ type Grain = {
   slide?: { bank: SnowLedge; u: number; direction: number; speed: number; above: number };
 };
 export function makePageSnow(shell: HTMLElement): PageScene {
+  const alpine = alpineScene(shell);
   const spill = document.createElement("canvas");
   spill.className = "folio-snow-spill";
   spill.setAttribute("aria-hidden", "true");
@@ -223,7 +225,8 @@ export function makePageSnow(shell: HTMLElement): PageScene {
       }
       // A moving surface can pass under a resting pointer.
       if (pointer && previousPointer && time - previousPointer.time > .12) sweep(pointer, pointer);
-      snowfall(ctx, view.width, view.height, time, opacity, view.dark);
+      alpine.draw(ctx, view, time, dt, false);
+      snowfall(ctx, view.width, view.height, time, opacity * Math.min(1, time / 3), view.dark, alpine.travel());
       for (const bank of live) if (bank.dirty && time - bank.lastPaint > .045) {
         bank.paint(); bank.lastPaint = time;
       }
@@ -274,8 +277,10 @@ export function makePageSnow(shell: HTMLElement): PageScene {
         ink.ellipse(grain.x, y, grain.r, grain.r * (.72 + flutter * .12), grain.phase + grain.age * 2, 0, Math.PI * 2);
         ink.fill();
       }
+      alpine.drawFreeze(ink);
     },
     dispose() {
+      alpine.dispose();
       visibility.disconnect(); sizing.disconnect(); additions.disconnect();
       document.documentElement.removeEventListener("pointerleave", clearPointer);
       window.removeEventListener("blur", clearPointer);

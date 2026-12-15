@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { createDuneAssembly } from "./dune-assembly";
 import { darkOpeningScene, lightOpeningScene } from "./artwork-scenes";
 
+import { touchMotionQuery } from "./motion-preferences";
+
 const assemblyDuration = 3900;
 
 function loadPlate(src: string) {
@@ -22,6 +24,12 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
     const host = scene.current, surface = canvas.current;
     if (!host || !surface) return;
     const slot = host.closest(".ascii-frame-slot")?.querySelector<HTMLElement>(".ascii-stage-slot") ?? host;
+    // Touch devices can show the original poster without running the glyph renderer.
+    if (matchMedia(touchMotionQuery).matches) {
+      assembled.current = true;
+      host.dataset.assembly = "complete";
+      return;
+    }
     const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false, disposed = false;
@@ -33,6 +41,7 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
       assembly = 1;
       assembled.current = true;
       host!.dataset.assembly = "complete";
+      host!.style.removeProperty("--dune-name-progress");
     }
 
     function sync() {
@@ -59,6 +68,10 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
         if (assembly < 1) {
           assembly = Math.min(1, assembly + step / assemblyDuration);
           if (assembly === 1) finishAssembly();
+          else if (assembly > .74) {
+            const p = (assembly - .74) / .26;
+            host!.style.setProperty("--dune-name-progress", String(p * p * (3 - 2 * p)));
+          }
         } else {
           elapsed += step / 1000;
         }
@@ -128,10 +141,12 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
     data-live={renderedTheme === light} data-active={active}
     data-artwork-theme={light ? "light" : "dark"}
     data-assembly={assembleOnMount ? "pending" : "complete"}>
-    <Image className="dunes-poster" data-dune-poster="dark" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
-      src={darkOpeningScene.image} alt={darkOpeningScene.description} />
     <Image className="dunes-poster" data-dune-poster="light" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
       src={lightOpeningScene.image} alt={lightOpeningScene.description} />
+    <div className="dunes-night">
+      <Image className="dunes-poster" data-dune-poster="dark" fill unoptimized sizes="(max-width: 750px) 100vw, 675px"
+      src={darkOpeningScene.image} alt={darkOpeningScene.description} />
+    </div>
     <canvas ref={canvas} aria-hidden="true" />
   </div>;
 }

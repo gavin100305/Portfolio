@@ -5,13 +5,25 @@ import gsap from "gsap";
 import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { artworkOrder, darkOpeningScene, lightOpeningScene, scenicArtworks, type ArtworkId, type Scene, type ScenicId } from "./artwork-scenes";
 import { PageArtworkSelection } from "./page-artwork-palette";
+import { DuneDrift } from "./dune-drift";
+import { LivingArtwork } from "./living-artwork";
 import { DuneArtwork } from "./dune-artwork";
+import { PondGlass, ArtworkHint } from "./pond-glass";
 import { ScenicArtwork } from "./scenic-artwork";
+import { touchMotionQuery } from "./motion-preferences";
 
 type Display = {
   active: ArtworkId;
   outgoing: ArtworkId | null;
   reveal: { sequence: number; direction: -1 | 1 } | null;
+};
+
+const glassLabels = {
+  intact: "Don’t break the glass",
+  cracked: "Careful…",
+  fractured: "Last chance",
+  broken: "Fix frame",
+  repairing: "Fixing frame…",
 };
 
 function subscribeToTheme(change: () => void) {
@@ -23,7 +35,7 @@ function subscribeToTheme(change: () => void) {
 export function ArtworkFrame() {
   const light = useSyncExternalStore(subscribeToTheme,
     () => document.documentElement.dataset.professionalTheme !== "dark", () => false);
-  const { artwork, selectArtwork: selectPageArtwork } = useContext(PageArtworkSelection);
+  const { artwork, selectArtwork: selectPageArtwork, glass, toggleGlass } = useContext(PageArtworkSelection);
   const [display, setDisplay] = useState<Display>({
     active: artwork, outgoing: null, reveal: artwork === "desk" ? null : { sequence: 0, direction: 1 },
   });
@@ -89,16 +101,21 @@ export function ArtworkFrame() {
       return;
     }
 
-    if (sequence > 0) {
+    const touch = matchMedia(touchMotionQuery).matches;
+    if (sequence > 0 || touch) {
       const outgoingLayer = stage?.querySelector<HTMLElement>('[data-artwork-layer="outgoing"]');
       const timeline = gsap.timeline({ paused: true, onComplete });
       const transition = gsap.context(() => {
-        gsap.set(incoming, { opacity: 0, xPercent: 4.2 * reveal.direction, scale: 1.12 });
-        timeline.to(incoming, { opacity: 1, duration: .58, ease: "sine.inOut" }, .04);
-        timeline.to(incoming, { xPercent: 0, scale: 1, duration: .8, ease: "power3.out" }, 0);
-        if (outgoingLayer) timeline.to(outgoingLayer, {
-          xPercent: -2.4 * reveal.direction, scale: 1.065, duration: .72, ease: "sine.inOut",
-        }, 0);
+        if (touch) {
+          timeline.fromTo(incoming, { opacity: 0 }, { opacity: 1, duration: .28, ease: "sine.inOut" });
+        } else {
+          gsap.set(incoming, { opacity: 0, xPercent: 4.2 * reveal.direction, scale: 1.12 });
+          timeline.to(incoming, { opacity: 1, duration: .58, ease: "sine.inOut" }, .04);
+          timeline.to(incoming, { xPercent: 0, scale: 1, duration: .8, ease: "power3.out" }, 0);
+          if (outgoingLayer) timeline.to(outgoingLayer, {
+            xPercent: -2.4 * reveal.direction, scale: 1.065, duration: .72, ease: "sine.inOut",
+          }, 0);
+        }
       });
       const poster = incoming.querySelector("img");
       const begin = () => { timeline.play(); };
@@ -152,8 +169,12 @@ export function ArtworkFrame() {
     };
   }, [reveal]);
 
-  return <figure className="artwork-frame">
+  return <figure className="artwork-frame" data-pond-glass={active === "pond" ? glass : undefined}>
     <div className="ascii-frame-slot">
+      {active === "desk" && <DuneDrift />}
+      {(active === "grove" || active === "plateau" || active === "snow") && <LivingArtwork key={active} scene={active} />}
+      {active === "pond" && glass !== "broken" && glass !== "repairing" &&
+        <ArtworkHint key={glass} label={glassLabels[glass]} />}
       <div className="ascii-stage-slot" aria-hidden="true" />
       <div className="ascii-art-frame">
         <div className="ascii-stage" ref={stageRef}>
@@ -174,6 +195,7 @@ export function ArtworkFrame() {
           >
             <ScenicArtwork id={artwork} active={artwork === active} />
           </div>)}
+          {active === "pond" && <PondGlass stage={glass} hit={toggleGlass} />}
         </div>
       </div>
     </div>
@@ -225,6 +247,10 @@ export function ArtworkFrame() {
         <span className="artwork-title" role="status">{title}</span>
         <span id="artwork-dial-hint" className="artwork-dial-hint">Drag to change artwork</span>
       </div>
+      {active === "pond" && (glass === "broken" || glass === "repairing") &&
+        <button type="button" className="artwork-glass-control" disabled={glass === "repairing"} onClick={toggleGlass}>
+          <span aria-hidden="true">↶</span>{glassLabels[glass]}
+        </button>}
       {photo?.source && <div className="artwork-credit">
           Images by <a href={photo.source}>{photo.creator}</a>
           {photo.additionalCredits?.map((credit, index, credits) => <span key={credit.source}>

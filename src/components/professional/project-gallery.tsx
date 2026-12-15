@@ -116,7 +116,9 @@ function ProjectPreview({ project, origin, source, onClose }: { project: Gallery
     closeTimer.current = window.setTimeout(finishClose, 700);
   }
 
-  return <dialog ref={dialog} className="folio-project-dialog" data-entered={isEntered} data-closing={isClosing} aria-labelledby="project-preview-title" onTransitionEnd={event => { if (event.target === event.currentTarget && event.propertyName === "width" && isClosing) finishClose(); }} onCancel={event => { event.preventDefault(); dismiss(); }} onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
+  return <dialog ref={dialog} className="folio-project-dialog" data-entered={isEntered} data-closing={isClosing} aria-labelledby="project-preview-title" onTransitionEnd={event => {
+    if (event.target === event.currentTarget && isClosing && (event.propertyName === "width" || event.propertyName === "opacity")) finishClose();
+  }} onCancel={event => { event.preventDefault(); dismiss(); }} onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
     <div className="folio-project-print folio-preview-cover" aria-hidden="true"><ProjectPrintFace project={project} index={allProjects.findIndex(item => item.id === project.id)} /></div>
     <div ref={content} className="folio-preview-content">
       <div className="folio-preview-toolbar flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
@@ -217,7 +219,7 @@ export function ProjectGallery() {
   return <section id="projects" className="folio-gallery mt-16 sm:mt-20" aria-labelledby="projects-title">
     <h2 id="projects-title" className="mb-3 text-xl font-medium tracking-tight">Project Gallery</h2>
     <p className="text-xs leading-6 text-folio-muted">Drag to rearrange. Click a project to explore.</p>
-    <p id="gallery-keyboard-help" className="sr-only">On a touch screen, drag using a card’s title strip. With a keyboard, use Tab to choose a project, arrow keys to move it, and Enter to open its preview.</p>
+    <p id="gallery-keyboard-help" className="sr-only">On a touch screen, drag sideways on a card’s title strip to move it. With a keyboard, use Tab to choose a project, arrow keys to move it, and Enter to open its preview.</p>
     <div ref={board} className="folio-project-board" aria-label="Draggable project gallery">
       {galleryProjects.map((project, index) => {
         const pose = poses[index];

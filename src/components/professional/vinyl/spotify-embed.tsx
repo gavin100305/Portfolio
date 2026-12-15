@@ -55,15 +55,17 @@ function loadApi() {
   return loadingApi;
 }
 
-export function SpotifyEmbed({ id, title, controller, onPlayback }: {
+export function SpotifyEmbed({ id, title, controller, onPlayback, onReady }: {
   id: string;
   title: string;
   controller: RefObject<SpotifyController | null>;
   onPlayback: (state: SpotifyPlayback) => void;
+  onReady: () => void;
 }) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [fallback, setFallback] = useState(false);
   const reportPlayback = useEffectEvent(onPlayback);
+  const reportReady = useEffectEvent(onReady);
 
   useEffect(() => {
     if (!host) return;
@@ -94,7 +96,7 @@ export function SpotifyEmbed({ id, title, controller, onPlayback }: {
           window.clearTimeout(timer);
           host.querySelector("iframe")?.setAttribute("title", `Spotify player for ${title}`);
           controller.current = embed;
-          embed.play();
+          reportReady();
         });
         embed.addListener("playback_update", ({ data }) => {
           if (!disposed && data.playingURI === uri) reportPlayback(data);

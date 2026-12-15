@@ -1,4 +1,4 @@
-import type { createPondSwim } from "./artwork-pond";
+import type { PondSpill } from "./pond-spill";
 
 // Texture coordinates run from the upper left, like the photograph and pointer.
 const vertex = `
@@ -64,8 +64,9 @@ export function createArtworkSurface(
   fish: HTMLCanvasElement,
   bedImage: HTMLImageElement,
   surfaceImage: HTMLImageElement,
+  shader = fragment,
 ) {
-  const context = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
+  const context = canvas.getContext("webgl", { alpha: shader !== fragment, antialias: false, depth: false });
   if (!context) return null;
   const gl = context;
   const shaders: WebGLShader[] = [];
@@ -97,7 +98,7 @@ export function createArtworkSurface(
     return true;
   }
 
-  if (!program || !buffer || !fishTexture || !bedTexture || !surfaceTexture || !normalTexture || !attach(gl.VERTEX_SHADER, vertex) || !attach(gl.FRAGMENT_SHADER, fragment)) {
+  if (!program || !buffer || !fishTexture || !bedTexture || !surfaceTexture || !normalTexture || !attach(gl.VERTEX_SHADER, vertex) || !attach(gl.FRAGMENT_SHADER, shader)) {
     dispose();
     return null;
   }
@@ -134,19 +135,35 @@ export function createArtworkSurface(
   gl.uniform1i(gl.getUniformLocation(program, "surfacePhoto"), 2);
   gl.uniform1i(gl.getUniformLocation(program, "normals"), 3);
   const clock = gl.getUniformLocation(program, "time");
-  let allocated = false;
+  const page = gl.getUniformLocation(program, "page");
+  const spillOrigin = gl.getUniformLocation(program, "spillOrigin");
+  const cascade = gl.getUniformLocation(program, "cascade");
+  let gridWidth = 0, gridHeight = 0;
+  let fishWidth = fish.width, fishHeight = fish.height;
 
   return {
-    draw(flow: ReturnType<typeof createPondSwim>, time: number) {
+    draw(flow: { normals: ImageData }, time: number, spill?: PondSpill, dark = false) {
+      if (spill) {
+        gl.uniform3f(page, canvas.clientWidth, canvas.clientHeight, Number(dark));
+        gl.uniform4f(spillOrigin, spill.left, spill.bottom, spill.span, spill.impact);
+        gl.uniform3f(cascade, spill.surface, spill.head, spill.flow);
+      }
       gl.uniform1f(clock, time);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, fish);
+      if (fish.width !== fishWidth || fish.height !== fishHeight) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fish);
+        fishWidth = fish.width;
+        fishHeight = fish.height;
+      } else {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, fish);
+      }
       gl.activeTexture(gl.TEXTURE3);
-      if (allocated) {
+      if (gridWidth === flow.normals.width && gridHeight === flow.normals.height) {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow.normals);
       } else {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flow.normals);
-        allocated = true;
+        gridWidth = flow.normals.width;
+        gridHeight = flow.normals.height;
       }
       gl.activeTexture(gl.TEXTURE0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ExpandableDotMonogram } from "@/components/professional/brand";
 import { OpeningIntro } from "@/components/professional/opening-intro";
-import { PageArtwork } from "@/components/professional/page-artwork";
 import { PageArtworkPalette } from "@/components/professional/page-artwork-palette";
 import { ArtworkFrame } from "@/components/professional/artwork-frame";
 import { PageContours } from "@/components/professional/page-contours";
@@ -25,7 +24,6 @@ export default function Home() {
   return <div className="professional-shell folio-home-page min-h-svh bg-folio-background font-folio-sans text-folio-foreground antialiased">
     <PageContours />
     <PageArtworkPalette>
-      <PageArtwork />
       <ButtonSoundEffects />
       <ScrollReveals />
       <OpeningIntro />

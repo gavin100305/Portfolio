@@ -12,7 +12,8 @@ function buildGlyphFlights(columns: number, rows: number) {
     const seed = noise - Math.floor(noise);
     const regionDelay = y > .68 ? 0 : x < .55 ? .095 : .18;
     return {
-      delay: regionDelay + seed * .105,
+      // Settle the lettering before its crop starts expanding over the sky.
+      delay: y < .12 && Math.abs(x - .5) < .135 ? seed * .04 : regionDelay + seed * .105,
       dx: (seed - .5) * 1.1,
       dy: (Math.sin(seed * 93) - .2) * .8,
     };
