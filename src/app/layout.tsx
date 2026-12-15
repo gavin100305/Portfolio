@@ -13,6 +13,13 @@ const dmSans = localFont({ src: "./fonts/dm-sans.ttf", variable: "--font-dm-sans
 const instrumentSerif = localFont({ src: "./fonts/instrument-serif.ttf", variable: "--font-instrument-serif", weight: "400", display: "swap" });
 
 const siteUrl = "https://gavin-soares.vercel.app";
+const socialCover = {
+  url: "/gavin-soares-cover.png",
+  width: 1200,
+  height: 630,
+  type: "image/png",
+  alt: "Gavin Soares, Full-Stack Developer, in blue dotted lettering above Earth’s sunlit horizon.",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -47,6 +54,7 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
+    images: [socialCover],
     type: "website",
     locale: "en_US",
     url: siteUrl,
@@ -55,6 +63,7 @@ export const metadata: Metadata = {
     description: "Portfolio of Gavin Soares, a Computer Engineering student and Full-Stack Developer in Mumbai building scalable web applications, developer platforms, and AI-driven systems.",
   },
   twitter: {
+    images: [socialCover],
     card: "summary_large_image",
     title: "Gavin Soares | Full-Stack Developer & Software Engineer",
     description: "Portfolio of Gavin Soares, a Computer Engineering student and Full-Stack Developer in Mumbai.",
