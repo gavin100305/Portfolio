@@ -304,6 +304,8 @@ export function duneSky(shell: HTMLElement, schedule: () => void) {
       light = cloudLight(sheet, w, skyRows, scale);
     }
     const starLight = ease((dusk - 0.38) * 2.1);
+    const cloudWash = mix(0.16, 0.11, dusk);
+    const cloudSize = step * mix(1.54, 1.46, dusk);
     for (let row = first; row < last; row++) {
       const worldY = (row + 0.5) * line;
       const y = page.top + worldY;
@@ -328,8 +330,9 @@ export function duneSky(shell: HTMLElement, schedule: () => void) {
         const core = light?.(u, v) ?? 0;
         const trail = light?.(u + scale * 0.044 * filaments, v - scale * 0.012 * curl) ?? 0;
         const tone = mix(core, trail, 0.21);
-        const vapour = ease((curl * 0.48 + filaments * 0.52 - 0.59) * 3) * 0.16;
-        const density = clamp(Math.abs(core) * 1.04 + Math.abs(trail) * 0.44 + vapour) * haze;
+        // Break up the edges inside each drifting bank, leaving clear sky between them.
+        const coverage = Math.abs(core) * 0.94 + Math.abs(trail) * 0.39;
+        const density = clamp(coverage * (0.78 + curl * 0.24 + filaments * 0.2)) * haze;
         const seed = noise[(col + row * 131) & 4095];
         // Translucent cloud edges cross the disc. Dense banks shade it.
         if (d < 2.15 && visible > 0) {
@@ -370,18 +373,20 @@ export function duneSky(shell: HTMLElement, schedule: () => void) {
         }
         if (density < 0.025) continue;
         const rim = clamp(0.47 * ease((2.2 - d) / 1.4) - tone * 2.6 + altitude ** 4 * 0.48 + sunset * 0.7);
-        const ink = clamp(0.76 * density + 0.09 * seed + 0.15 * filaments);
-        const opacity = veil[col] * Math.sqrt(density) * (0.81 + 0.12 * seed);
+        const ink = clamp(0.66 * density + 0.09 * seed + 0.15 * filaments);
+        // Keep a narrow silver lining at night without lighting the whole cloud.
+        const opacity = veil[col] * mix(Math.sqrt(density), density, 0.34 + 0.18 * dusk)
+          * (0.74 + 0.1 * seed - dusk * (0.18 - 0.28 * rim));
         put(
           x,
           y,
-          step * 1.61,
+          cloudSize,
           "..:;~+ox#"[Math.floor(ink * 8.99)],
-          mix(18 + 77 * dusk, 255, rim),
-          mix(111 + 69 * dusk, 143 + 67 * dusk, rim),
-          mix(213 + 42 * dusk, 40 + 116 * dusk, rim),
+          mix(18 + 75 * dusk, 255 - 49 * dusk, rim),
+          mix(111 + 46 * dusk, 143 + 79 * dusk, rim),
+          mix(213 + 42 * dusk, 40 + 215 * dusk, rim),
           opacity,
-          0.23,
+          cloudWash,
         );
       }
     }
