@@ -162,7 +162,7 @@ export function ThemeToggle() {
     }
     const pond = shell?.querySelector(":scope > .folio-pond[data-filled]");
     const motion = window.matchMedia(pond ? "(prefers-reduced-motion: reduce)" : elaborateMotionDisabledQuery);
-    if (typeof document.startViewTransition !== "function" || motion.matches) {
+    if (motion.matches || (pond && typeof document.startViewTransition !== "function")) {
       apply();
       return;
     }
@@ -205,39 +205,25 @@ export function ThemeToggle() {
     busy.current = true;
     setChanging(true);
     root.dataset.professionalTransition = "";
-    const restoreParts = glyphs.captureParts();
     shell.append(glyphs.canvas);
     const controller = new AbortController();
-    let transition: ViewTransition | undefined;
-    function skip() {
-      controller.abort();
-      transition?.skipTransition();
-    }
+    const skip = () => controller.abort();
     cancelTransition.current = skip;
     motion.addEventListener("change", skip, { once: true });
+    window.addEventListener("resize", skip, { once: true });
     try {
       await glyphs.ready;
-      if (controller.signal.aborted) {
-        apply();
-        return;
-      }
-      transition = document.startViewTransition(apply);
-      // Stop drawing if the browser skips the transition, such as on viewport resize.
-      void transition.finished.then(() => controller.abort(), () => controller.abort());
-      await transition.ready;
-      await glyphs.play(controller.signal);
-      await transition.finished;
+      await glyphs.play(controller.signal, apply);
     } catch {
-      apply();
-      skip();
+      // Fall back to an immediate change if the mask images fail to decode.
     } finally {
+      if (root.dataset.professionalTheme !== next) apply();
       motion.removeEventListener("change", skip);
+      window.removeEventListener("resize", skip);
       delete root.dataset.professionalTransition;
-      root.style.removeProperty("--folio-theme-fragments-out");
-      root.style.removeProperty("--folio-theme-fragments-in");
-      root.style.removeProperty("--folio-theme-palette-blend");
+      shell.style.removeProperty("--folio-theme-fragments");
+      shell.style.removeProperty("--folio-theme-sky");
       glyphs.canvas.remove();
-      restoreParts();
       cancelTransition.current = undefined;
       busy.current = false;
       setChanging(false);

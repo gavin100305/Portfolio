@@ -1,5 +1,5 @@
 const marks = "+*#x%=:;";
-type Glyph = { x: number; y: number; dx: number; dy: number; delay: number; part: boolean; size: number };
+type Glyph = { fixed: boolean; x: number; y: number; dx: number; dy: number; delay: number; part: boolean; size: number };
 type Sample = (x: number, y: number) => void;
 
 const maskSteps = 48;
@@ -28,7 +28,7 @@ function fragmentMasks() {
   if (masks) return masks;
   // Every frame uses the same tile geometry, with each piece following its own breakup point.
   masks = Array.from({ length: maskSteps + 1 }, (_, frame) => {
-    if (frame === 0) return "none";
+    if (frame === 0) return "linear-gradient(black, black)";
     if (frame === maskSteps) return emptyMask;
     const opacitySteps = 12;
     const paths = Array<string>(opacitySteps + 1).fill("");
@@ -112,25 +112,15 @@ export function sampleContour(path: SVGPathElement, scale: DOMMatrixReadOnly, sa
 const pageParts = [
   "header > *", ".folio-section-dock", ".artwork-frame .ascii-art-frame", ".artwork-frame .artwork-caption",
   ".listening-room > *", ".folio-all-projects-grid > li", "main > :not(.artwork-frame, .listening-room, .folio-all-projects-grid)",
-  ".folio-footer > *",
+  ".folio-footer",
 ].join(", ");
 
-function collectParts(shell: HTMLElement, width: number, height: number) {
-  const selected: { element: HTMLElement; box: DOMRect }[] = [];
-  for (const element of shell.querySelectorAll<HTMLElement>(pageParts)) {
-    if (element.matches(".sr-only, [hidden]") || selected.some(part => part.element.contains(element))) continue;
-    const box = element.getBoundingClientRect();
-    if (box.width < 5 || box.height < 5 || box.bottom < 0 || box.top > height || box.right < 0 || box.left > width) continue;
-    if (getComputedStyle(element).visibility !== "visible") continue;
-    selected.push({ element, box });
-  }
-  return selected;
-}
-
-function collectGlyphs(shell: HTMLElement, width: number, height: number, parts: DOMRect[]) {
+function collectGlyphs(shell: HTMLElement, width: number) {
+  const scroll = window.scrollY;
+  const height = document.documentElement.scrollHeight;
   const glyphs: Glyph[] = [];
   const occupied = new Set<string>();
-  const add = (x: number, y: number, part: boolean, size: number) => {
+  const add = (x: number, y: number, part: boolean, size: number, fixed = false) => {
     const i = glyphs.length;
     const angle = i * 2.39996;
     const spread = part ? 12 + i % 7 * 5 : 7 + i % 11 * 2.4;
@@ -141,15 +131,21 @@ function collectGlyphs(shell: HTMLElement, width: number, height: number, parts:
       if (x + dx < 0 || x + dx > width) dx = -dx;
       if (y + dy < 0 || y + dy > height) dy = -dy;
     }
-    glyphs.push({ x, y, dx, dy, delay: i % 13 * .006, part, size });
+    glyphs.push({ fixed, x, y, dx, dy, delay: i % 13 * .006, part, size });
   };
 
-  // Rasterize the visible footprints so the characters take the place of each component.
-  for (const box of parts) {
+  // Sample in document coordinates once. The dock stays in viewport coordinates.
+  for (const element of shell.querySelectorAll<HTMLElement>(pageParts)) {
+    if (element.matches(".sr-only, [hidden]")) continue;
+    const box = element.getBoundingClientRect();
+    if (box.width < 5 || box.height < 5 || box.right < 0 || box.left > width) continue;
+    const style = getComputedStyle(element);
+    if (style.visibility !== "visible") continue;
+    const fixed = style.position === "fixed";
     const left = Math.max(0, box.left);
-    const top = Math.max(0, box.top);
+    const top = box.top + (fixed ? 0 : scroll);
     const right = Math.min(width, box.right);
-    const bottom = Math.min(height, box.bottom);
+    const bottom = top + box.height;
     const step = Math.max(15, Math.ceil(Math.sqrt((right - left) * (bottom - top) / 470)));
     let row = 0;
     for (let y = Math.min(top + step / 2, (top + bottom) / 2); y < bottom; y += step, row++) {
@@ -157,9 +153,9 @@ function collectGlyphs(shell: HTMLElement, width: number, height: number, parts:
       for (let x = Math.min(left + step / 2, (left + right) / 2); x < right; x += step, column++) {
         if ((row * 5 + column * 3) % 11 < 2 && box.width > step * 2) continue;
         const cell = `${Math.round(x / 14)}:${Math.round(y / 14)}`;
-        if (glyphs.length >= 780 || occupied.has(cell)) continue;
-        occupied.add(cell);
-        add(x, y, true, 14);
+        if (!fixed && occupied.has(cell)) continue;
+        if (!fixed) occupied.add(cell);
+        add(x, y, true, 14, fixed);
       }
     }
   }
@@ -180,14 +176,14 @@ function collectGlyphs(shell: HTMLElement, width: number, height: number, parts:
         for (let i = 0; i < transforms.numberOfItems; i++) local = local.multiply(transforms.getItem(i).matrix);
         matrix = local.multiply(matrix);
       }
-      const scale = new DOMMatrixReadOnly().translate(right ? box.right : box.left, box.top)
+      const scale = new DOMMatrixReadOnly().translate(right ? box.right : box.left, box.top + scroll)
         .scale(right ? -box.width : box.width, box.height).multiply(matrix);
       let previous: { x: number; y: number } | undefined;
       let distance = 0;
       const firstGap = spacing * (.6 + (index % 3) * .2);
       sampleContour(path, scale, (x, y) => {
         if (x < Math.max(0, box.left) || x > Math.min(width, box.right) ||
-          y < Math.max(0, box.top) || y > Math.min(height, box.bottom)) {
+          y < Math.max(0, box.top + scroll) || y > Math.min(height, box.bottom + scroll)) {
           previous = undefined;
           return;
         }
@@ -214,10 +210,8 @@ export function prepareAsciiTheme(shell: HTMLElement, next: "dark" | "light") {
   if (!context || !window.DOMMatrixReadOnly) return;
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const parts = collectParts(shell, width, height);
-  const glyphs = collectGlyphs(shell, width, height, parts.map(part => part.box));
+  const glyphs = collectGlyphs(shell, width);
   if (!glyphs.length) return;
-  const contours = [...shell.querySelectorAll<HTMLElement>(".folio-contours")];
   const fragments = fragmentMasks();
 
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -235,32 +229,12 @@ export function prepareAsciiTheme(shell: HTMLElement, next: "dark" | "light") {
   return {
     canvas,
     ready: Promise.all(maskImages.map(image => image.decode())),
-    captureParts() {
-      const elements = [...contours, ...parts.map(({ element }) => element)];
-      const originals = elements.map((element, index) => {
-        const previousName = element.style.getPropertyValue("view-transition-name");
-        const priority = element.style.getPropertyPriority("view-transition-name");
-        const name = index < contours.length ? `folio-theme-contour-${index}` : `folio-theme-part-${index - contours.length}`;
-        element.style.setProperty("view-transition-name", name);
-        return { element, previousName, priority };
-      });
-      return () => {
-        for (const { element, previousName, priority } of originals) {
-          if (previousName) element.style.setProperty("view-transition-name", previousName, priority);
-          else element.style.removeProperty("view-transition-name");
-        }
-      };
-    },
-    play(signal: AbortSignal) {
+    play(signal: AbortSignal, apply: () => void) {
       return new Promise<void>(resolve => {
         if (signal.aborted) { resolve(); return; }
         let frame = 0;
-        let previousOut = -1;
-        let previousIn = -1;
-        const root = document.documentElement;
-        const clock = document.getAnimations().find(animation =>
-          animation instanceof CSSAnimation && animation.animationName === "folio-theme-clock");
-        const timing = clock?.effect;
+        let previousMask = -1;
+        let applied = false;
         const start = performance.now();
         function finish() {
           cancelAnimationFrame(frame);
@@ -268,30 +242,30 @@ export function prepareAsciiTheme(shell: HTMLElement, next: "dark" | "light") {
           resolve();
         }
         const draw = (now: number) => {
-          const progress = timing
-            ? timing.getComputedTiming().progress ?? (clock?.playState === "finished" ? 1 : 0)
-            : phase(now - start, 0, 1560);
+          const progress = phase(now - start, 0, 1560);
+          const scroll = window.scrollY;
           context.clearRect(0, 0, width, height);
           const breakup = ease(phase(progress, breakupStart, breakupEnd));
           const rebuild = ease(phase(progress, rebuildStart, rebuildEnd));
-          const outgoing = Math.round(maskSteps * breakup);
-          const incoming = Math.round(maskSteps * (1 - rebuild));
-          if (outgoing !== previousOut) {
-            root.style.setProperty("--folio-theme-fragments-out", fragments[outgoing]);
-            previousOut = outgoing;
+          const mask = Math.round(maskSteps * breakup * (1 - rebuild));
+          if (mask !== previousMask) {
+            shell.style.setProperty("--folio-theme-fragments", fragments[mask]);
+            previousMask = mask;
           }
-          if (incoming !== previousIn) {
-            root.style.setProperty("--folio-theme-fragments-in", fragments[incoming]);
-            previousIn = incoming;
+          // Swap the live content while the page is completely fragmented.
+          if (!applied && progress >= .5) {
+            apply();
+            applied = true;
           }
-          // Start the palette shift while the fragments are forming and finish it
-          // while they settle. The snapshots and glyphs share this blend.
           const handoff = ease(phase(progress, .19, .81));
-          root.style.setProperty("--folio-theme-palette-blend", String(handoff));
+          const shade = Math.round(255 * (next === "dark" ? 1 - handoff : handoff));
+          shell.style.setProperty("--folio-theme-sky", `rgb(${shade} ${shade} ${shade})`);
           if (progress >= 1) { finish(); return; }
           context.fillStyle = `color-mix(in srgb, ${oldTone || "#6486ed"}, ${newTone || "#6486ed"} ${handoff * 100}%)`;
           let fontSize = 0;
           glyphs.forEach((glyph, index) => {
+            const y = glyph.y - (glyph.fixed ? 0 : scroll);
+            if (y < -56 || y > height + 56) return;
             if (fontSize !== glyph.size) {
               fontSize = glyph.size;
               context.font = `650 ${fontSize}px ui-monospace, monospace`;
@@ -302,7 +276,7 @@ export function prepareAsciiTheme(shell: HTMLElement, next: "dark" | "light") {
             const opacity = glyph.part ? Math.min(1, drift * 1.22) : appear * (1 - settle ** 2);
             context.globalAlpha = opacity * (.75 + index % 5 * .06);
             context.fillText(marks[index % marks.length],
-              glyph.x + glyph.dx * drift, glyph.y + glyph.dy * drift);
+              glyph.x + glyph.dx * drift, y + glyph.dy * drift);
           });
           frame = requestAnimationFrame(draw);
         };

@@ -129,7 +129,8 @@ body:has(.professional-shell)::-webkit-scrollbar,
     var(--folio-contour-reveal-color, var(--folio-contour-neutral)) calc(var(--folio-contour-front) - var(--folio-palette-band, 48px) / 2),
     var(--folio-contour-source, var(--folio-contour-neutral)) calc(var(--folio-contour-front) + var(--folio-palette-band, 48px) / 2)
   );
-  mask-image: url("#folio-contour-left");
+  --folio-contour-mask: url("#folio-contour-left");
+  mask-image: var(--folio-contour-mask);
 }
 .professional-shell:has(> [data-folio-artwork="pond"]) {
   --folio-accent-light: #146f73;
@@ -146,7 +147,7 @@ body:has(.professional-shell)::-webkit-scrollbar,
 .folio-contours[data-side="right"] {
   left: auto;
   right: 0;
-  mask-image: url("#folio-contour-right");
+  --folio-contour-mask: url("#folio-contour-right");
   transform: scaleX(-1);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -864,38 +865,18 @@ html[data-professional-theme="dark"] .folio-keycap[data-tone="neutral"] .folio-t
   height: 100%;
   z-index: 30;
   pointer-events: none;
-  view-transition-name: folio-theme-glyphs;
 }
-html[data-professional-transition]::view-transition-group(*) { animation: none; }
-html[data-professional-transition]::view-transition-old(*),
-html[data-professional-transition]::view-transition-new(*) {
-  animation: none;
+html[data-professional-transition] .professional-shell {
+  background-color: var(--folio-theme-sky, var(--folio-background));
+}
+html[data-professional-transition] .professional-shell > :is(div:has(> main), .folio-section-dock) {
+  mask-image: var(--folio-theme-fragments, none);
   mask-size: 108px 108px;
-  mix-blend-mode: normal;
 }
-html[data-professional-transition]::view-transition-old(*) {
-  mask-image: var(--folio-theme-fragments-out, none);
-}
-html[data-professional-transition]::view-transition-new(*) {
-  mask-image: var(--folio-theme-fragments-in, linear-gradient(transparent, transparent));
-}
-html[data-professional-transition]::view-transition-old(root) {
-  opacity: calc(1 - var(--folio-theme-palette-blend, 0));
-  mask-image: none;
-  mix-blend-mode: plus-lighter;
-}
-html[data-professional-transition]::view-transition-new(root) {
-  animation: folio-theme-clock 1560ms linear;
-  opacity: var(--folio-theme-palette-blend, 0);
-  mask-image: none;
-  mix-blend-mode: plus-lighter;
-}
-html[data-professional-transition]::view-transition-group(folio-theme-glyphs) { z-index: 1; }
-html[data-professional-transition]::view-transition-old(folio-theme-glyphs) { display: none; }
-html[data-professional-transition]::view-transition-new(folio-theme-glyphs) { mask-image: none; }
-/* The snapshot animation provides one clock for the palette, masks and glyphs. */
-@keyframes folio-theme-clock {
-  from, to { mask-image: none; }
+html[data-professional-transition] .folio-contours {
+  mask-image: var(--folio-contour-mask), var(--folio-theme-fragments, linear-gradient(black, black));
+  mask-composite: intersect;
+  mask-size: auto, 108px 108px;
 }
 html[data-professional-transition] .professional-shell,
 html[data-professional-transition] .professional-shell * { transition: none !important; }
