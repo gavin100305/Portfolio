@@ -192,6 +192,9 @@ body:has(.professional-shell)::-webkit-scrollbar,
 }
 .professional-shell :focus-visible { outline-color: var(--folio-accent); }
 html:has(.professional-shell) { scroll-behavior: smooth; }
+/* Rotating prints can briefly cross the page edge during orientation changes.
+   Clip their travel without creating a new vertical scroll container. */
+.folio-home-page { overflow-x: clip; }
 .professional-shell :is(#projects, #experience, #achievements, #contact) { scroll-margin-top: 32px; }
 .folio-section-dock {
   position: fixed;
@@ -219,13 +222,31 @@ html:has(.professional-shell) { scroll-behavior: smooth; }
 @media (hover: hover) and (min-width: 1024px) {
   .folio-section-link:hover .folio-section-tooltip { opacity: 1; transform: translate(0, -50%); }
 }
-@media (width < 1024px) {
+@media (width < 520px), (width < 1024px) and (height > 480px), (height < 300px) {
+  html:has(.folio-section-dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
   .professional-shell { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
   .folio-section-dock { left: 50%; top: auto; bottom: calc(17px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); border-radius: 21px; transition: transform 260ms cubic-bezier(.22,.7,.25,1), opacity 200ms ease; }
   .folio-section-track { flex-direction: row; border-radius: 15px; }
   .folio-section-indicator { transform: translateX(calc(var(--dock-index) * 50px)); }
   .folio-section-tooltip { left: 50%; top: auto; bottom: calc(100% + 18px); transform: translate(-50%, 4px); }
   .folio-section-link:focus-visible .folio-section-tooltip { transform: translate(-50%, 0); }
+}
+@media (width < 520px) and (height <= 480px), (width < 320px), (height < 300px) {
+  .folio-section-dock { padding: 4px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .folio-section-track { padding: 4px; }
+  .folio-section-indicator { left: 4px; top: 4px; }
+}
+/* Short landscape screens have room beside the artwork for the dock. */
+@media (520px <= width < 1024px) and (300px <= height <= 480px) {
+  .folio-home-page > div:has(> main) { max-width: min(800px, 100% - 140px); }
+  .folio-section-dock { left: 10px; padding: 4px; }
+  .folio-section-track { padding: 4px; }
+  .folio-section-indicator { left: 4px; top: 4px; }
+}
+@media (width < 320px) {
+  .folio-section-track { gap: 5px; }
+  .folio-section-indicator { transform: translateX(calc(var(--dock-index) * 47px)); }
+  .folio-home-page > div:has(> main) { padding-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:has(.professional-shell) { scroll-behavior: auto; }
@@ -323,6 +344,10 @@ html[data-professional-theme="dark"] .artwork-dunes[data-artwork-theme="dark"][d
 .artwork-interact:focus-visible { outline: 2px solid #ede5ce; outline-offset: -4px; }
 @media (prefers-reduced-motion: reduce) {
   .artwork-scenic .artwork-interact { display: none; }
+}
+@media (min-width: 520px) and (max-height: 480px) {
+  .folio-home-page #home { height: 60px; }
+  .folio-home-page .artwork-frame { max-width: clamp(300px, (100svh - 136px) * 16 / 9, 600px); }
 }
 .artwork-caption { display: grid; justify-items: center; gap: 0; margin-top: 6px; }
 .artwork-credit { min-height: 16px; color: var(--folio-muted); text-align: center; font-size: 10px; }
@@ -588,7 +613,7 @@ html[data-professional-theme="dark"] .folio-career-tabs button[data-tone="neutra
 .folio-career-page[data-active="true"] .folio-career-body { animation: folio-career-reveal 480ms 50ms cubic-bezier(.22,.65,.3,1) both; }
 .folio-career-page[data-active="true"] .folio-career-stack { animation: folio-career-reveal 500ms 90ms cubic-bezier(.22,.65,.3,1) both; }
 @keyframes folio-career-reveal { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 639px) {
+@media (max-width: 639px), (width < 780px) and (max-height: 480px) {
   .folio-career-tabs { gap: 8px; margin-bottom: 25px; }
   .folio-career-tabs button { flex: 1; min-width: 0; justify-content: center; padding: 11px 8px; font-size: 11px; gap: 7px; min-height: 46px; text-align: center; }
   .folio-career-mark, .folio-career-tab-kind { display: none; }
@@ -653,9 +678,15 @@ html[data-professional-theme="dark"] .folio-album { --album-paper: #272728; --al
 .folio-award-stack { display: flex; flex-wrap: wrap; gap: 6px; }
 .folio-award-stack li { padding: 4px 7px; border: 1px solid var(--folio-key-edge); border-radius: 4px; background: var(--folio-surface); box-shadow: inset 0 1px 2px var(--folio-frame-recess), 0 1px 0 var(--folio-key-highlight); color: var(--folio-muted); font: 9px/1.5 var(--font-geist-mono), monospace; }
 .folio-award-team { display: flex; flex-wrap: wrap; gap: 5px 15px; color: var(--folio-muted); font-size: 11px; line-height: 1.7; }
+/* Keep the outer rotated prints inside the page as the gutters narrow. */
+@media (640px <= width < 1024px) {
+  .folio-album-print {
+    transform: translate(calc(-50% + var(--album-offset) * .54), -50%) rotate(var(--album-rotation)) scale(var(--album-scale));
+  }
+}
 @media (max-width: 639px) {
   .folio-album-stage { height: clamp(300px, 82vw, 410px); }
-  .folio-album-print { width: 88%; padding: 8px 8px 0; transform: translate(calc(-50% + var(--album-offset-mobile)), -50%) rotate(var(--album-rotation)) scale(var(--album-scale)); }
+  .folio-album-print { width: 84%; padding: 8px 8px 0; transform: translate(calc(-50% + var(--album-offset-mobile)), -50%) rotate(var(--album-rotation)) scale(var(--album-scale)); }
   .folio-album-print-footer { padding: 11px 3px 13px; font-size: 9px; }
   .folio-album-caption { padding: 12px 0 0; gap: 12px; }
   .folio-album-caption h3 { font-size: 18px; }
@@ -1085,7 +1116,7 @@ html[data-professional-theme="dark"] .folio-keycap[data-tone="neutral"] .folio-t
 .folio-contact-feedback[data-state="success"] { color: var(--folio-accent); }
 .folio-contact-feedback[data-state="error"] { color: var(--folio-foreground); }
 .folio-contact-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 639px) {
+@media (max-width: 639px), (width < 780px) and (max-height: 480px) {
   .folio-contact-panel { padding: 0; border-radius: 12px; }
   .folio-contact-panel::after { border-radius: 8px; }
   .folio-contact-form { padding: 23px 20px 0; }
@@ -1251,7 +1282,7 @@ html[data-professional-theme="dark"] .folio-space-id-stage { background: radial-
 
 .folio-career-tabs button.folio-career-coming-soon { cursor: pointer; color: var(--folio-subtle); }
 .folio-career-tabs button.folio-career-coming-soon:active { transform: none; }
-@media (max-width: 639px) {
+@media (max-width: 639px), (width < 780px) and (max-height: 480px) {
   .folio-career-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 14px; margin-inline: -3px; scroll-padding-inline: 3px; scrollbar-width: none; }
   .folio-career-tabs::-webkit-scrollbar { display: none; }
   .folio-career-tabs button { flex: 0 0 auto; min-width: 112px; padding-inline: 16px; white-space: nowrap; }
@@ -1384,7 +1415,7 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
   user-select: none;
 }
 .pond-note svg { width: 43px; transform: translateY(-9px); }
-@media (max-width: 520px) {
+@media (max-width: 520px), (max-height: 420px) {
   .pond-note { font-size: 13px; max-width: calc(50% - 44px); }
   .pond-note svg { flex: none; width: 25px; }
   .artwork-frame .pond-note:is([data-spot="2"], [data-spot="3"]) {
@@ -1497,6 +1528,17 @@ html[data-pond-transition] .professional-shell * { transition: none !important; 
 .pond-note[data-spot="3"] { left: 13%; right: auto; }
 .pond-note[data-spot="2"] svg { transform: translateY(9px) scaleY(-1); }
 .pond-note[data-spot="3"] svg { transform: translateY(9px) scale(-1); }
+@media (max-width: 380px), (max-height: 350px) {
+  .artwork-frame .pond-note:is([data-spot="0"], [data-spot="1"]) {
+    max-width: none;
+    bottom: calc(100% + 8px);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .pond-note[data-spot="0"] svg { transform: translateY(9px) scaleY(-1); }
+  .pond-note[data-spot="1"] svg { transform: translateY(9px) scale(-1); }
+  .artwork-caption > .artwork-glass-control { position: static; margin-block: 6px; }
+}
 @media (min-width: 1200px) {
   .pond-note:is([data-spot="4"], [data-spot="5"]) {
     left: calc(100% + 9px);
@@ -1647,7 +1689,7 @@ html:is([data-folio-intro="pending"],[data-folio-intro="leaving"]) .dune-brush +
 }
 @media (max-width: 420px) {
   .dune-restore {
-    width: min(80px, calc(50% - 74px));
+    width: min(80px, calc(50% - 44px));
     padding: 2px;
     font-size: 10px;
     text-wrap: balance;
