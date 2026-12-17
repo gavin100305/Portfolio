@@ -230,7 +230,7 @@ export function makePageSnow(shell: HTMLElement): PageScene {
       for (const bank of live) if (bank.dirty && time - bank.lastPaint > .045) {
         bank.paint(); bank.lastPaint = time;
       }
-      const ratio = Math.min(devicePixelRatio, 1.5);
+      const ratio = ctx.getTransform().a;
       const w = Math.round(view.width * ratio), h = Math.round(view.height * ratio);
       if (spill.width !== w || spill.height !== h) { spill.width = w; spill.height = h; }
       ink.setTransform(ratio, 0, 0, ratio, 0, 0);

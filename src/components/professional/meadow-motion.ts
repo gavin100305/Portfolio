@@ -1,3 +1,4 @@
+import { bufferedViewHeight } from "./motion-preferences";
 import { meadowLight } from "./meadow-light";
 import { randomStream, tau } from "./grove-botany";
 import { blossom, butterfly, meadowPalette, wing } from "./meadow-botany";
@@ -185,11 +186,13 @@ export function startMeadow(shell: HTMLElement, canvas: HTMLCanvasElement, frame
     const sizeChanged = width !== shell.clientWidth || height !== shell.offsetHeight;
     width = shell.clientWidth;
     height = shell.offsetHeight;
-    view = innerHeight;
-    pixel = Math.min(devicePixelRatio, 1.6);
-    canvas.width = width * pixel;
-    canvas.height = (view + 360) * pixel;
-    canvas.style.height = view + 360 + "px";
+    view = bufferedViewHeight(view);
+    pixel = Math.min(devicePixelRatio, width < 600 ? 1.25 : 1.6);
+    if (canvas.width !== Math.round(width * pixel) || canvas.height !== Math.round((view + 360) * pixel)) {
+      canvas.width = Math.round(width * pixel);
+      canvas.height = Math.round((view + 360) * pixel);
+      canvas.style.height = view + 360 + "px";
+    }
     if (sizeChanged) {
       plants = plantField(width, height);
       for (const b of insects) b.target = null;

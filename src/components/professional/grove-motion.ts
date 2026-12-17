@@ -1,3 +1,4 @@
+import { bufferedViewHeight } from "./motion-preferences";
 import { canopyLight, dew, pollenField } from "./grove-weather";
 import { fireflyShift } from "./grove-transition";
 import {
@@ -327,16 +328,18 @@ export function startGrove(shell: HTMLElement, host: HTMLElement, frame: HTMLEle
     const paletteChanged = dark !== (root.dataset.professionalTheme === "dark");
     width = shell.clientWidth;
     height = shell.offsetHeight;
-    view = window.innerHeight;
+    view = bufferedViewHeight(view);
     dark = root.dataset.professionalTheme === "dark";
-    pixel = Math.min(1.6, devicePixelRatio);
-    air.width = Math.round(width * pixel);
-    air.height = Math.round((view + 480) * pixel);
-    ctx.imageSmoothingQuality = "medium";
-    air.style.height = view + 480 + "px";
-    lanterns.width = air.width;
-    lanterns.height = air.height;
-    lanterns.style.height = air.style.height;
+    pixel = Math.min(devicePixelRatio, width < 600 ? 1.25 : 1.6);
+    if (air.width !== Math.round(width * pixel) || air.height !== Math.round((view + 480) * pixel)) {
+      air.width = Math.round(width * pixel);
+      air.height = Math.round((view + 480) * pixel);
+      ctx.imageSmoothingQuality = "medium";
+      air.style.height = view + 480 + "px";
+      lanterns.width = air.width;
+      lanterns.height = air.height;
+      lanterns.style.height = air.style.height;
+    }
     dirty = false;
     if (sameSize && !paletteChanged) return;
     const margin = Math.max(0, (width - 740) / 2);

@@ -55,7 +55,11 @@ export function PageArtwork() {
       view.width = canvas.clientWidth;
       view.height = canvas.clientHeight;
       view.pageHeight = shell.offsetHeight;
-      ratio = Math.min(devicePixelRatio, 1.5);
+      ratio = Math.min(devicePixelRatio, view.width < 600 ? 1.25 : 1.5);
+      if (canvas.width === Math.round(view.width * ratio) && canvas.height === Math.round(view.height * ratio)) {
+        schedule();
+        return;
+      }
       canvas.width = Math.round(view.width * ratio);
       canvas.height = Math.round(view.height * ratio);
       schedule();

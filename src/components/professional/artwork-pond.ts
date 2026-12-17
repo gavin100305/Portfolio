@@ -91,7 +91,8 @@ export function createPondSwim(
   });
 
   const footprint = document.createElement("canvas");
-  const resolution = 1.5;
+  // Narrow page lanes composite each fish at well below its source size.
+  const resolution = options && worldWidth < 500 ? 1 : 1.5;
   footprint.width = footprint.height = Math.ceil(Math.max(...swimmers.map(fish => fish.size)) * 2 * resolution);
   const brush = footprint.getContext("2d")!;
   const center = footprint.width * .5;

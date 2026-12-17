@@ -1,5 +1,6 @@
 "use client";
 
+import { bufferedViewHeight } from "./motion-preferences";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { duneSky } from "./dune-sky";
@@ -96,15 +97,17 @@ export function DuneDrift() {
     }
     // Keep a band of already drawn sky above and below the viewport. Scrolling
     // moves those pixels with the document even between animation frames.
-    let origin = 0,
+    let bufferedHeight = 0,
+      origin = 0,
       previousTop = 0;
     function draw(now: number) {
       raf = 0;
       if (mode === "idle" && !sparks.length) return;
       const page = shell!.getBoundingClientRect();
       const viewport = window.innerHeight;
-      const padding = mode === "idle" ? 0 : Math.min(280, Math.round(viewport * 0.32));
-      const height = Math.min(Math.round(page.height), viewport + 2 * padding);
+      bufferedHeight = mode === "idle" ? viewport : bufferedViewHeight(bufferedHeight);
+      const padding = mode === "idle" ? 0 : Math.min(280, Math.max(180, Math.round(bufferedHeight * 0.32)));
+      const height = Math.min(Math.round(page.height), bufferedHeight + 2 * padding);
       // Keep most of the spare band ahead of the user during a fling.
       const delta = previousTop - page.top;
       previousTop = page.top;
@@ -137,7 +140,7 @@ export function DuneDrift() {
         air!.style.top = origin + "px";
       }
       const offset = mode === "idle" ? 0 : page.top + origin;
-      const scale = Math.min(2, devicePixelRatio);
+      const scale = Math.min(page.width < 600 ? 1.5 : 2, devicePixelRatio);
       if (air!.clientWidth !== w || height !== h) {
         w = air!.clientWidth;
         h = height;

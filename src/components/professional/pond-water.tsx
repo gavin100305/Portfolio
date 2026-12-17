@@ -127,7 +127,6 @@ export function PondWater({ active, onDrained }: { active: boolean; onDrained: (
       let previous = 0;
       let time = 0;
       let swimTime = 0;
-      let scrollY = window.scrollY;
       let spill: PondSpill | undefined;
       let renderedLevel = -1;
       let repair = 0;
@@ -192,14 +191,9 @@ export function PondWater({ active, onDrained }: { active: boolean; onDrained: (
       function draw(now: number) {
         frame = 0;
         if (!school) return;
-        // Resizing clears the canvas. Paint it once before yielding to scrolling.
-        if (spill && mobile.matches && !reduced.matches && level === 1 && selected.current && window.scrollY !== scrollY) {
-          scrollY = window.scrollY;
-          previous = now;
-          return schedule();
-        }
+        // Keep swimming during a fling. A freshly resized canvas needs an immediate paint.
         const elapsed = now - previous;
-        if (spill && !reduced.matches && elapsed < (mobile.matches ? 48 : 30)) return schedule();
+        if (spill && !reduced.matches && elapsed < 30) return schedule();
         const delta = previous ? Math.min(.25, elapsed / 1000) : 0;
         const dt = Math.min(.1, delta);
         previous = now;
