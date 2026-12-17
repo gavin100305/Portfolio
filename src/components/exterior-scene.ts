@@ -153,7 +153,7 @@ export function createExteriorScene(host: HTMLDivElement, sources: DeckSources, 
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     // One static light map for broad surfaces; orbiting does not rerender it.
     renderer.shadowMap.autoUpdate = false;
     renderer.setClearColor(0x000000, 0);

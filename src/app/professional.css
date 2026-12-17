@@ -989,6 +989,12 @@ html[data-professional-theme="dark"] .folio-keycap[data-tone="neutral"] .folio-t
   padding: 8px 8px 10px; border: 1px solid var(--folio-frame-edge); border-radius: 5px;
   background: var(--folio-frame-lower); box-shadow: inset 0 3px 8px var(--folio-frame-recess), inset 0 1px 2px #00000030, 0 1px 0 var(--folio-frame-highlight);
 }
+html[data-professional-theme="dark"] :is(.folio-contribution-key, .folio-contribution-swatch) {
+  --contribution-1: color-mix(in oklab, var(--folio-accent) 68%, var(--folio-surface));
+  --contribution-2: color-mix(in oklab, var(--folio-accent) 83%, var(--folio-surface));
+  --contribution-3: var(--folio-accent);
+  --contribution-4: color-mix(in oklab, var(--folio-accent) 76%, white);
+}
 .folio-contribution-key, .folio-contribution-swatch { --cap: var(--contribution-0); --cap-base: var(--contribution-0-base); }
 .folio-github [data-level="1"] { --cap: var(--contribution-1); --cap-base: var(--contribution-1-base); }
 .folio-github [data-level="2"] { --cap: var(--contribution-2); --cap-base: var(--contribution-2-base); }

@@ -153,7 +153,7 @@ export async function createInteriorDepthModel(world: HTMLDivElement, textureWid
       }
       const walls = mergeGeometries(pieces); pieces.forEach(g => g.dispose());
       if (walls) { const object = addGeometry(bay, walls, wallSide); object.castShadow = true; }
-      const floorShapes = loader.parse(`<svg xmlns="${svgNS}"><path d="${deckPath}"/></svg>`).paths.flatMap(path => SVGLoader.createShapes(path));
+      const floorShapes = loader.parse(`<svg xmlns="${svgNS}"><path d="${deckPath}"/></svg>`).paths.flatMap(path => path.toShapes());
       const shadowGeometry = new THREE.ShapeGeometry(floorShapes).scale(scale, -scale, 1).rotateX(-Math.PI/2);
       const receiver = addGeometry(bay, shadowGeometry, shadow, .1); receiver.receiveShadow = true; receiver.renderOrder = 1;
 
