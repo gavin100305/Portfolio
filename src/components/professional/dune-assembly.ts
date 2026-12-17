@@ -25,11 +25,11 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
   if (!display) return null;
 
   const compact = canvas.clientWidth < 600;
-  const columns = compact ? 64 : 106;
-  const rows = compact ? 34 : 57;
+  const columns = compact ? 48 : 106;
+  const rows = compact ? 27 : 57;
   const flights = buildGlyphFlights(columns, rows);
-  const sourceWidth = image.naturalWidth / columns;
-  const sourceHeight = image.naturalHeight / rows;
+  // Downsample once so each flying tile is a direct copy on small screens.
+  const cache = compact ? document.createElement("canvas").getContext("2d") : null;
   let motion: ReturnType<typeof createDuneMotion> | undefined;
   let width = 0, height = 0;
 
@@ -43,6 +43,12 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
       canvas.height = Math.round(h * scale);
       display.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
       display.imageSmoothingQuality = "high";
+      if (cache) {
+        cache.canvas.width = canvas.width;
+        cache.canvas.height = canvas.height;
+        cache.imageSmoothingQuality = "high";
+        cache.drawImage(image, 0, 0, canvas.width, canvas.height);
+      }
       motion?.resize(canvas.width, canvas.height);
     },
     draw(assembly: number, time = 0) {
@@ -61,8 +67,18 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
 
       display.fillStyle = ground;
       display.fillRect(0, 0, width, height);
-      const tileWidth = width / columns;
-      const tileHeight = height / rows;
+      const source = cache?.canvas ?? image;
+      const sourceWidth = (cache ? canvas.width : image.naturalWidth) / columns;
+      const sourceHeight = (cache ? canvas.height : image.naturalHeight) / rows;
+      const w = cache ? canvas.width : width;
+      const h = cache ? canvas.height : height;
+      if (cache) {
+        display.save();
+        display.resetTransform();
+        display.imageSmoothingEnabled = false;
+      }
+      const tileWidth = w / columns;
+      const tileHeight = h / rows;
       // Fly pieces of the approved image into place so the final frame keeps its original glyphs.
       for (let index = 0; index < flights.length; index++) {
         const { delay, dx, dy } = flights[index];
@@ -71,10 +87,14 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
         const remaining = 1 - smooth(progress);
         const column = index % columns;
         const row = Math.floor(index / columns);
-        display.globalAlpha = Math.min(1, progress * 2);
-        display.drawImage(image, column * sourceWidth, row * sourceHeight, sourceWidth, sourceHeight,
-          column * tileWidth + dx * width * remaining, row * tileHeight + dy * height * remaining, tileWidth, tileHeight);
+        const x = column * tileWidth + dx * w * remaining;
+        const y = row * tileHeight + dy * h * remaining;
+        if (x + tileWidth <= 0 || y + tileHeight <= 0 || x >= w || y >= h) continue;
+        if (progress < .5 || display.globalAlpha !== 1) display.globalAlpha = Math.min(1, progress * 2);
+        display.drawImage(source, column * sourceWidth, row * sourceHeight, sourceWidth, sourceHeight,
+          x, y, tileWidth, tileHeight);
       }
+      if (cache) display.restore();
       display.globalAlpha = 1;
     },
   };

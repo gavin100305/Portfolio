@@ -68,7 +68,7 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
 
     function tick(now: number) {
       frame = 0;
-      if (!lastFrame || now - lastFrame >= (assembly < 1 ? 26 : 36)) {
+      if (!lastFrame || now - lastFrame >= (assembly < 1 ? (touch ? 15 : 26) : 36)) {
         const step = lastFrame ? Math.min(now - lastFrame, 70) : 0;
         if (assembly < 1) {
           assembly = Math.min(1, assembly + step / assemblyDuration);

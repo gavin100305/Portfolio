@@ -40,10 +40,10 @@ export function OpeningIntro() {
       const frame = slot?.querySelector<HTMLElement>(".ascii-art-frame");
       if (!reduced && slot && frame) {
         const { top, left, width, height } = slot.getBoundingClientRect();
-        frame.style.setProperty("--folio-opening-top", `${top}px`);
-        frame.style.setProperty("--folio-opening-left", `${left}px`);
-        frame.style.setProperty("--folio-opening-width", `${width}px`);
-        frame.style.setProperty("--folio-opening-height", `${height}px`);
+        const start = frame.getBoundingClientRect();
+        // Animate the fixed frame on the compositor without resizing its canvases.
+        frame.style.setProperty("--folio-opening-land",
+          `translate3d(${left - start.left}px, ${top - start.top}px, 0) scale(${width / start.width}, ${height / start.height})`);
       }
       root.dataset.folioIntro = "leaving";
       delete root.dataset.folioIntroPreview;
