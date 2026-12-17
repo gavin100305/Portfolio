@@ -24,13 +24,14 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
     const host = scene.current, surface = canvas.current;
     if (!host || !surface) return;
     const slot = host.closest(".ascii-frame-slot")?.querySelector<HTMLElement>(".ascii-stage-slot") ?? host;
-    // Touch devices can show the original poster without running the glyph renderer.
-    if (matchMedia(touchMotionQuery).matches) {
+    const root = document.documentElement;
+    const touch = matchMedia(touchMotionQuery).matches;
+    // On touch screens only render the opening assembly, then use the poster.
+    if (touch && root.dataset.folioIntro !== "pending") {
       assembled.current = true;
       host.dataset.assembly = "complete";
       return;
     }
-    const root = document.documentElement;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false, disposed = false;
     let renderer: ReturnType<typeof createDuneAssembly> = null;
@@ -42,11 +43,15 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
       assembled.current = true;
       host!.dataset.assembly = "complete";
       host!.style.removeProperty("--dune-name-progress");
+      if (touch) {
+        renderer = null;
+        setRenderedTheme(null);
+      }
     }
 
     function sync() {
       const selected = host!.dataset.active === "true";
-      if (assembly < 1 && (reduced.matches || !selected)) {
+      if (assembly < 1 && (reduced.matches || !selected || (touch && root.dataset.folioIntro !== "pending"))) {
         finishAssembly();
         renderer?.draw(assembly);
       }
@@ -114,6 +119,7 @@ export function DuneArtwork({ active, light }: { active: boolean; light: boolean
     void loadPlate(artwork.image).then(image => {
       if (disposed) return;
       clearTimeout(fallback);
+      if (touch && assembled.current) return;
       renderer = createDuneAssembly(surface, image, artwork.ground, light);
       if (renderer && assembly < 1) host.dataset.assembly = "running";
       if (!renderer) finishAssembly();

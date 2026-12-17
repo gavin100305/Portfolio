@@ -24,12 +24,13 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
   const display = canvas.getContext("2d", { alpha: false });
   if (!display) return null;
 
-  const columns = 106;
-  const rows = 57;
+  const compact = canvas.clientWidth < 600;
+  const columns = compact ? 64 : 106;
+  const rows = compact ? 34 : 57;
   const flights = buildGlyphFlights(columns, rows);
   const sourceWidth = image.naturalWidth / columns;
   const sourceHeight = image.naturalHeight / rows;
-  const motion = createDuneMotion(image, light);
+  let motion: ReturnType<typeof createDuneMotion> | undefined;
   let width = 0, height = 0;
 
   return {
@@ -42,13 +43,19 @@ export function createDuneAssembly(canvas: HTMLCanvasElement, image: HTMLImageEl
       canvas.height = Math.round(h * scale);
       display.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
       display.imageSmoothingQuality = "high";
-      motion.resize(canvas.width, canvas.height);
+      motion?.resize(canvas.width, canvas.height);
     },
     draw(assembly: number, time = 0) {
       if (!width || !height) return;
       if (assembly >= 1) {
         display.drawImage(image, 0, 0, width, height);
-        if (time > 0) motion.draw(display, width, height, time);
+        if (time > 0) {
+          if (!motion) {
+            motion = createDuneMotion(image, light);
+            motion.resize(canvas.width, canvas.height);
+          }
+          motion.draw(display, width, height, time);
+        }
         return;
       }
 
