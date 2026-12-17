@@ -1338,6 +1338,12 @@ html[data-professional-theme="dark"] :is(.folio-contribution-year-keys, .folio-c
 .folio-keyboard:has(.folio-snow-ledge) { overflow: clip; overflow-clip-margin: 5px; }
 .folio-snow-spill { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 31; pointer-events: none; }
 
+/* Keep the water behind Safari's floating toolbar as the visible viewport changes. */
+.folio-pond {
+  min-height: 100vh;
+  min-height: calc(100lvh + env(safe-area-inset-bottom, 0px));
+}
+
 .professional-shell:has(> .folio-pond[data-filled]) {
   --folio-muted: #19383c;
   --folio-subtle: #29474b;

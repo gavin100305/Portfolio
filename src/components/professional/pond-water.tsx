@@ -192,14 +192,14 @@ export function PondWater({ active, onDrained }: { active: boolean; onDrained: (
       function draw(now: number) {
         frame = 0;
         if (!school) return;
-        // Give scrolling priority on phones once the fill has settled.
-        if (mobile.matches && !reduced.matches && level === 1 && selected.current && window.scrollY !== scrollY) {
+        // Resizing clears the canvas. Paint it once before yielding to scrolling.
+        if (spill && mobile.matches && !reduced.matches && level === 1 && selected.current && window.scrollY !== scrollY) {
           scrollY = window.scrollY;
           previous = now;
           return schedule();
         }
         const elapsed = now - previous;
-        if (!reduced.matches && elapsed < (mobile.matches ? 48 : 30)) return schedule();
+        if (spill && !reduced.matches && elapsed < (mobile.matches ? 48 : 30)) return schedule();
         const delta = previous ? Math.min(.25, elapsed / 1000) : 0;
         const dt = Math.min(.1, delta);
         previous = now;
