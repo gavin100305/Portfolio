@@ -12,7 +12,14 @@ function existing(id: string, image: string): GalleryProject {
 export const galleryProjects: readonly GalleryProject[] = [
   existing("rowgrain", "/projects/rowgrain.webp"),
   existing("skeuomorphism-ui", "/projects/skeuomorphism-ui.webp"),
-  existing("money-council", "/projects/money-council.webp"),
+  {
+    id: "arcade", name: "Arcade", category: "Multiplayer browser games", visual: "football", featured: true, collection: "Games",
+    summary: "Host a game night on your laptop. Friends scan a QR code to turn their phones into controllers, straight from the browser.",
+    highlights: ["Race karts, box, play dodgeball, or take turns shooting and saving penalties.", "Play solo against the computer, share one screen, or connect groups on different laptops in the same room."],
+    technologies: ["Next.js", "React", "TypeScript", "Three.js"],
+    repository: "https://github.com/gavin100305/arcade", deployment: "https://grabarcade.vercel.app/",
+    image: "/projects/arcade.webp", lightImage: "/projects/arcade-light.webp",
+  },
   {
     id: "daytrace", name: "Daytrace", category: "Screen time tracker for macOS", visual: "analytics", featured: true,
     summary: "A native Mac app that shows where your time goes across apps and websites. Your activity history stays on your Mac.",
@@ -25,6 +32,7 @@ export const galleryProjects: readonly GalleryProject[] = [
 
 /** Authentic live-site captures; single-theme sites reuse their available theme. */
 const archiveScreenshots: Record<string, Pick<GalleryProject, "image" | "lightImage">> = {
+  "money-council": { image: "/projects/money-council.webp", lightImage: "/projects/money-council-light.webp" },
   "tisd": { image: "/projects/tisd.png", lightImage: "/projects/tisd.png" },
   "vathavaran": { image: "/projects/vathavaran.png", lightImage: "/projects/vathavaran-light.png" },
   "neurolytics": { image: "/projects/neurolytics.png", lightImage: "/projects/neurolytics-light.png" },

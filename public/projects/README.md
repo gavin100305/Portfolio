@@ -19,3 +19,7 @@ The existing paired screenshots for City Pulse, Money Council, NoMoreProxies, an
 ## Added December 3, 2026
 
 - Rowgrain: https://rowgrain.vercel.app/ — dark and light captures from the project's GitHub documentation.
+
+## Added December 27, 2026
+
+- Arcade: https://grabarcade.vercel.app/ — dark and light homepage captures.
