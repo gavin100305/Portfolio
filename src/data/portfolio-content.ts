@@ -107,8 +107,13 @@ export const projects: readonly Project[] = [
 
 export const experience = [
   {
-    role: "Full Stack Development Intern", organization: "Pillow Tax", period: "July 2026 – Present", kind: "Internship",
-    description: "", highlights: [], tags: [],
+    role: "Full Stack Development Intern", organization: "Pillow Tax", period: "July 2026 – November 2026", kind: "Internship",
+    description: "Designed the initial architecture for Pillow Tax’s platform and set up both the frontend and backend in Next.js.",
+    highlights: [
+      "Built customer and admin profiles, added account management tools, and developed workflows for tax services.",
+      "Integrated Zoho Bookings so customers could schedule consultations directly on the platform.",
+    ],
+    tags: ["Next.js", "Zoho Bookings"],
   },
   {
     role: "Freelance Full Stack Developer", organization: "Independent work", period: "May 2026 – June 2026", kind: "Freelance",

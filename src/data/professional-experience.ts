@@ -4,12 +4,6 @@ export const professionalExperience = [
   {
     ...experience[0],
     label: "Pillow Tax", initials: "PT", logo: "/companies/pillowtax.png",
-    description: "Full-stack product development for a tax and financial services platform, spanning the public website, customer experience, and internal tools.",
-    highlights: [
-      "Developed responsive product pages and dashboard interfaces, connecting frontend features with backend APIs.",
-      "Worked on customer onboarding, profiles, and document workflows, including upload validation and access controls.",
-      "Integrated consultation booking through Zoho Bookings alongside the platform’s Next.js and Supabase services.",
-    ],
     stack: ["Next.js", "Supabase", "Zoho Bookings", "Vercel"],
   },
   {
